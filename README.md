@@ -37,3 +37,7 @@ waitress-serve --listen=127.0.0.1:8000 --call app:create_app
 ```
 
 Use the listen address and port required by your host if its proxy runs separately. The app creates its database on first startup.
+
+## Public contact page
+
+Set `DAYANA_CONTACT_EMAIL` to an address Dayana wants visitors to see. With the variable unset, the page displays a short availability message.

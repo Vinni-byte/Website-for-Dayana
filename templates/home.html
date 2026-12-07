@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_posts.html" import post_list %}
+{% from "_posts.html" import post_cards %}
 {% block content %}
   <section class="hero" aria-labelledby="home-title">
     <div class="hero-copy">
@@ -17,6 +17,26 @@
       <h2 id="latest-title">Latest entries</h2>
       <a href="{{ url_for('journal') }}">View journal <span aria-hidden="true">↗</span></a>
     </div>
-    {{ post_list(posts, "Dayana’s first entry will appear here.") }}
+    {{ post_cards(posts, "Dayana’s first entry will appear here.") }}
   </section>
+  <section class="section" aria-labelledby="latest-videos">
+    <div class="section-heading">
+      <h2 id="latest-videos">Latest videos</h2>
+      <a href="{{ url_for('videos') }}">All videos <span aria-hidden="true">↗</span></a>
+    </div>
+    {{ post_cards(latest_videos, "Dayana’s first video will appear here.", videos=true) }}
+  </section>
+  {% if topics %}
+    <section class="section topic-section" aria-labelledby="explore-title">
+      <div class="section-heading"><h2 id="explore-title">Explore by topic</h2></div>
+      <ul class="topic-links">
+        {% for topic in topics %}
+          <li><a href="{{ url_for('search', topic=topic.id) }}">{{ topic.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  {% if has_series %}
+    <p class="section"><a href="{{ url_for('series_index') }}">Browse series <span aria-hidden="true">↗</span></a></p>
+  {% endif %}
 {% endblock %}

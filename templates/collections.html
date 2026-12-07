@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Collections · Dayana Jadarian{% endblock %}
+{% block content %}
+  <section class="section studio">
+    <a href="{{ url_for('studio') }}">← Studio</a>
+    <h1>Categories, topics, and series</h1>
+    {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+    <p>Removing a category, topic, or series clears its assignments. The posts stay published.</p>
+    {% for kind, items in groups.items() %}
+      <section class="collection-group">
+        <h2>{{ 'Series' if kind == 'series' else 'Categories' if kind == 'category' else 'Topics' }}</h2>
+        {% for item in items %}
+          <form method="post" class="collection-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="kind" value="{{ kind }}">
+            <input type="hidden" name="id" value="{{ item.id }}">
+            <label>Name <input name="name" value="{{ item.name }}" maxlength="80"></label>
+            <button type="submit" class="button" name="action" value="rename">Rename</button>
+            <button type="submit" class="link-button" name="action" value="remove">Remove</button>
+          </form>
+        {% endfor %}
+        <form method="post" class="collection-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="kind" value="{{ kind }}">
+          <label>New {{ kind }} <input name="name" maxlength="80" required></label>
+          <button type="submit" class="button" name="action" value="create">Add</button>
+        </form>
+      </section>
+    {% endfor %}
+  </section>
+{% endblock %}

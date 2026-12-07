@@ -14,6 +14,8 @@
     <nav aria-label="Main navigation">
       <a href="{{ url_for('journal') }}" {% if request.endpoint in ['journal', 'entry'] %}aria-current="page"{% endif %}>Journal</a>
       <a href="{{ url_for('videos') }}" {% if request.endpoint == 'videos' %}aria-current="page"{% endif %}>Videos</a>
+      <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}aria-current="page"{% endif %}>About</a>
+      <a href="{{ url_for('search') }}" {% if request.endpoint == 'search' %}aria-current="page"{% endif %}>Search</a>
     </nav>
   </header>
   <main class="frame" id="content">
@@ -21,7 +23,10 @@
   </main>
   <footer class="site-footer frame">
     <a class="brand" href="{{ url_for('home') }}">Dayana Jadarian<span>.</span></a>
-    <a href="{{ url_for('studio') }}">Studio</a>
+    <nav aria-label="Footer navigation">
+      <a href="{{ url_for('contact') }}">Contact</a>
+      <a href="{{ url_for('studio') }}">Studio</a>
+    </nav>
   </footer>
 </body>
 </html>
