@@ -186,6 +186,23 @@ class StudioTOTPTest(unittest.TestCase):
         self.assertEqual(self.get(visitor, "/studio").status_code, 302)
         self.assertEqual(self.password(other).location, "/studio")
 
+    def test_anonymous_visitor_cannot_initiate_recovery(self):
+        self.password(self.owner)
+        self.enroll()
+        visitor = self.app.test_client()
+        self.assertEqual(self.get(visitor, "/studio/forgot-password").status_code, 404)
+        self.assertEqual(self.get(visitor, "/studio/settings").status_code, 302)
+        fields = {"setup_code": "a" * 43, "password": NEW_PASSWORD, "confirm_password": NEW_PASSWORD,
+                  "reset_lost_authenticator": "1"}
+        self.assertEqual(self.form(visitor, "/studio/setup", **fields).status_code, 400)
+        self.assertEqual(self.post(visitor, "/studio/setup", **fields).status_code, 422)
+        self.assertEqual(self.password(visitor, NEW_PASSWORD).status_code, 401)
+        self.assertEqual(self.password(visitor).location, "/studio/sign-in/verify")
+        self.assertEqual(self.get(self.owner, "/studio").status_code, 200)
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM studio_setup").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM studio_totp").fetchone()[0], 1)
+
     def test_operator_emergency_recovery_preserves_site_content(self):
         self.password(self.owner)
         _, codes = self.enroll()
