@@ -41,3 +41,17 @@ Use the listen address and port required by your host if its proxy runs separate
 ## Public contact page
 
 Set `DAYANA_CONTACT_EMAIL` to an address Dayana wants visitors to see. With the variable unset, the page displays a short availability message.
+
+## Set up or recover Dayana’s account on a hosted site
+
+The operator configures `DAYANA_SECRET_KEY` as a random server secret and runs the following once from a private runtime shell. Use the actual public HTTPS origin:
+
+```sh
+flask --app app studio-setup --site-url https://example.com
+```
+
+Share the printed link privately with Dayana. The link expires after 30 minutes and works once. It lets her set her password in the browser. Generating a new link invalidates the previous link. Completing setup or recovery signs out other sessions. Dayana can change her password from **Studio → Settings**. Recovery uses a new operator-issued link.
+
+An existing `DAYANA_OWNER_PASSWORD_HASH` remains usable until Dayana sets or changes her password in the Studio. The account then uses the password hash stored in SQLite. Keep that database on persistent storage and protect its backups.
+
+Only set `DAYANA_TRUST_PROXY=1` when one trusted reverse proxy controls the rightmost `X-Forwarded-For` value and the application can only be reached through that proxy. Verify this against the hosting configuration before enabling it. This lets login throttling distinguish client IPs behind the proxy.

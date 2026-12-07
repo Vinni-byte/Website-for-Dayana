@@ -1,20 +1,18 @@
-import hmac
 import os
 import re
-import secrets
 import sqlite3
 from contextlib import closing
 from datetime import datetime
-from functools import wraps
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from flask import (
-    Flask, abort, flash, g, redirect, render_template, request, session, url_for,
+    Flask, abort, flash, g, redirect, render_template, request, url_for,
 )
-from werkzeug.security import check_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from journal_db import connect, migrate
+from studio_auth import init_studio_auth
 
 
 def create_app():
@@ -50,40 +48,10 @@ def create_app():
     def journal_date(value):
         return datetime.fromisoformat(value).strftime("%B %d, %Y")
 
-    @app.after_request
-    def private_studio(response):
-        if request.path == "/studio" or request.path.startswith("/studio/"):
-            response.headers["Cache-Control"] = "no-store"
-        return response
+    if os.getenv("DAYANA_TRUST_PROXY") == "1":
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
-    def csrf_token():
-        if "csrf_token" not in session:
-            session["csrf_token"] = secrets.token_urlsafe(32)
-        return session["csrf_token"]
-
-    app.jinja_env.globals["csrf_token"] = csrf_token
-
-    def verify_form():
-        expected = session.get("csrf_token")
-        supplied = request.form.get("csrf_token", "")
-        if not expected or not hmac.compare_digest(expected.encode(), supplied.encode()):
-            abort(400)
-
-    def owner_configured():
-        if not app.config["SECRET_KEY"] or not app.config["OWNER_PASSWORD_HASH"]:
-            abort(503, description="Dayana’s studio is awaiting configuration.")
-
-    def owner_only(view):
-        @wraps(view)
-        def protected(*args, **kwargs):
-            owner_configured()
-            if not session.get("owner"):
-                return redirect(url_for("login"))
-            if request.method == "POST":
-                verify_form()
-            return view(*args, **kwargs)
-
-        return protected
+    owner_only = init_studio_auth(app, db)
 
     def get_post(post_id):
         post = db().execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
@@ -200,26 +168,6 @@ def create_app():
         post = get_post(post_id)
         series = db().execute("SELECT id, name FROM collections WHERE id = ?", (post["series_id"],)).fetchone()
         return render_template("entry.html", post=post, topics=post_topics(post_id), series=series)
-
-    @app.route("/studio/sign-in", methods=["GET", "POST"])
-    def login():
-        owner_configured()
-        error = None
-        if request.method == "POST":
-            verify_form()
-            password = request.form.get("password", "")
-            if len(password) <= 1024 and check_password_hash(app.config["OWNER_PASSWORD_HASH"], password):
-                session.clear()
-                session["owner"] = True
-                return redirect(url_for("studio"), code=303)
-            error = "That password didn’t match."
-        return render_template("studio.html", page="login", error=error), 401 if error else 200
-
-    @app.post("/studio/sign-out")
-    @owner_only
-    def logout():
-        session.clear()
-        return redirect(url_for("home"), code=303)
 
     @app.get("/studio")
     @owner_only
