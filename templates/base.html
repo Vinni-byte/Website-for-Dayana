@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dayana Jadarian’s personal journal of writing and videos.">
+  <title>{% block title %}Dayana Jadarian{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header frame">
+    <a class="brand" href="{{ url_for('home') }}">Dayana Jadarian<span>.</span></a>
+    <nav aria-label="Main navigation">
+      <a href="{{ url_for('journal') }}" {% if request.endpoint in ['journal', 'entry'] %}aria-current="page"{% endif %}>Journal</a>
+      <a href="{{ url_for('videos') }}" {% if request.endpoint == 'videos' %}aria-current="page"{% endif %}>Videos</a>
+    </nav>
+  </header>
+  <main class="frame" id="content">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer frame">
+    <a class="brand" href="{{ url_for('home') }}">Dayana Jadarian<span>.</span></a>
+    <a href="{{ url_for('studio') }}">Studio</a>
+  </footer>
+</body>
+</html>

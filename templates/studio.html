@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Studio · Dayana Jadarian{% endblock %}
+{% block content %}
+<section class="section studio">
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  {% for message in get_flashed_messages() %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+  {% if page == "login" %}
+    <h1>Studio sign-in</h1>
+    <form method="post" class="editor">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" autocomplete="current-password" maxlength="1024" required>
+      <button class="button" type="submit">Sign in</button>
+    </form>
+  {% elif page == "index" %}
+    <h1>Studio</h1>
+    <div class="actions">
+      <a class="button" href="{{ url_for('edit') }}">New post</a>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link-button" type="submit">Sign out</button>
+      </form>
+    </div>
+    {% if posts %}
+      <ul class="studio-posts">
+        {% for post in posts %}
+          <li>
+            <a href="{{ url_for('entry', post_id=post.id) }}">{{ post.title }}</a>
+            <div class="actions">
+              <a href="{{ url_for('edit', post_id=post.id) }}">Edit</a>
+              <a href="{{ url_for('delete', post_id=post.id) }}">Delete</a>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">Your published posts will appear here.</p>
+    {% endif %}
+  {% elif page == "edit" %}
+    <h1>{{ 'Edit post' if post else 'New post' }}</h1>
+    <form method="post" class="editor">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="title">Title</label>
+      <input id="title" name="title" value="{{ title }}" maxlength="160" required>
+      <label for="body">Post text</label>
+      <textarea id="body" name="body" rows="12" maxlength="40000">{{ body }}</textarea>
+      <label for="video-url">YouTube video URL <small>(optional)</small></label>
+      <input id="video-url" type="url" name="video_url" value="{{ video_url }}" placeholder="https://youtu.be/…">
+      <div class="actions">
+        <button class="button" type="submit">{{ 'Save changes' if post else 'Publish post' }}</button>
+        <a href="{{ url_for('studio') }}">Cancel</a>
+      </div>
+    </form>
+  {% else %}
+    <h1>Delete post</h1>
+    <p>Delete “{{ post.title }}” from the journal? This can’t be undone.</p>
+    <form method="post" class="actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button danger" type="submit">Delete post</button>
+      <a href="{{ url_for('studio') }}">Cancel</a>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

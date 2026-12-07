@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_posts.html" import post_list %}
+{% block content %}
+  <section class="hero" aria-labelledby="home-title">
+    <div class="hero-copy">
+      <p class="eyebrow">A personal journal</p>
+      <h1 id="home-title">Inside the mind of <em>Dayana Jadarian.</em></h1>
+      <p class="intro">A place for the thoughts, stories, and moments Dayana wants to share, in writing and on video.</p>
+      <a class="button" href="{{ url_for('journal') }}">Explore the journal <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+  </section>
+  <section class="section" aria-labelledby="latest-title">
+    <div class="section-heading">
+      <h2 id="latest-title">Latest entries</h2>
+      <a href="{{ url_for('journal') }}">View journal <span aria-hidden="true">↗</span></a>
+    </div>
+    {{ post_list(posts, "Dayana’s first entry will appear here.") }}
+  </section>
+{% endblock %}

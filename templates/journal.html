@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "_posts.html" import post_list %}
+{% block title %}{{ 'Videos' if videos_only else 'Journal' }} · Dayana Jadarian{% endblock %}
+{% block content %}
+  <section class="section archive">
+    <h1>{{ 'Videos' if videos_only else 'Journal' }}</h1>
+    {{ post_list(posts, "Dayana’s first video will appear here." if videos_only else "Dayana’s first entry will appear here.") }}
+  </section>
+{% endblock %}

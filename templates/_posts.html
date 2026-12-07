@@ -1,0 +1,18 @@
+{% macro post_list(posts, empty_message) %}
+  {% if posts %}
+    <ul class="post-list">
+      {% for post in posts %}
+        <li>
+          <a class="post-link" href="{{ url_for('entry', post_id=post.id) }}">
+            <span class="eyebrow">{{ 'Video' if post.video_id else 'Writing' }}</span>
+            <span class="post-title">{{ post.title }}</span>
+            <span class="post-date">{{ post.published_at | journal_date }}</span>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">{{ empty_message }}</p>
+  {% endif %}
+{% endmacro %}
