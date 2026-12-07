@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ 'About' if about else 'Contact' }} · Dayana Jadarian{% endblock %}
+{% block content %}
+  <section class="section reading">
+    {% if about %}
+      <h1>About</h1>
+      <p class="entry-text">This is Dayana Jadarian’s personal journal, a place for the thoughts, stories, and moments she wants to share through writing and video.</p>
+      <p><a href="{{ url_for('journal') }}">Read the journal</a> · <a href="{{ url_for('videos') }}">Watch the videos</a></p>
+    {% else %}
+      <h1>Contact</h1>
+      {% if config.CONTACT_EMAIL %}
+        <p>To get in touch with Dayana, email <a href="mailto:{{ config.CONTACT_EMAIL }}">{{ config.CONTACT_EMAIL }}</a>.</p>
+      {% else %}
+        <p>Contact details will be shared here when available.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

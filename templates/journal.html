@@ -1,9 +1,40 @@
 {% extends "base.html" %}
-{% from "_posts.html" import post_list %}
-{% block title %}{{ 'Videos' if videos_only else 'Journal' }} · Dayana Jadarian{% endblock %}
+{% from "_posts.html" import post_list, post_cards %}
+{% block title %}{{ heading }} · Dayana Jadarian{% endblock %}
 {% block content %}
   <section class="section archive">
-    <h1>{{ 'Videos' if videos_only else 'Journal' }}</h1>
-    {{ post_list(posts, "Dayana’s first video will appear here." if videos_only else "Dayana’s first entry will appear here.") }}
+    <h1>{{ heading }}</h1>
+    <form method="get" class="filters" role="search">
+      <label>Keywords <input name="q" value="{{ query }}" type="search" maxlength="200"></label>
+      {% if is_search %}
+        <label>Format
+          <select name="format">
+            <option value="">All formats</option>
+            <option value="writing" {% if media == 'writing' %}selected{% endif %}>Writing</option>
+            <option value="video" {% if media == 'video' %}selected{% endif %}>Videos</option>
+          </select>
+        </label>
+      {% endif %}
+      {% for name, items, selected in [('category', categories, category), ('topic', topics, topic)] %}
+        {% if items %}
+          <label>{{ name | capitalize }}
+            <select name="{{ name }}">
+              <option value="">Any {{ name }}</option>
+              {% for item in items %}
+                <option value="{{ item.id }}" {% if item.id == selected %}selected{% endif %}>{{ item.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        {% endif %}
+      {% endfor %}
+      <button class="button" type="submit">Search</button>
+    </form>
+    {% if is_search and not filtered %}
+      <p class="empty">Search Dayana’s writing and videos by keyword, or choose a filter.</p>
+    {% elif videos_only or media == 'video' %}
+      {{ post_cards(posts, "No matching videos." if filtered else "Dayana’s first video will appear here.", videos=true) }}
+    {% else %}
+      {{ post_list(posts, "No matching entries." if filtered else "Dayana’s first entry will appear here.") }}
+    {% endif %}
   </section>
 {% endblock %}

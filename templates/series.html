@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_posts.html" import post_list %}
+{% block title %}{{ name or 'Series' }} · Dayana Jadarian{% endblock %}
+{% block content %}
+  <section class="section archive">
+    {% if name %}
+      <a href="{{ url_for('series_index') }}">← All series</a>
+      <h1>{{ name }}</h1>
+      {{ post_list(posts, "No entries yet.") }}
+    {% else %}
+      <h1>Series</h1>
+      {% if series %}
+        <ul class="topic-links">
+          {% for item in series %}
+            <li><a href="{{ url_for('series_detail', series_id=item.id) }}">{{ item.name }}</a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty">Dayana’s first series will appear here.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

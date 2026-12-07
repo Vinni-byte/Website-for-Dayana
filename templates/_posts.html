@@ -16,3 +16,30 @@
     <p class="empty">{{ empty_message }}</p>
   {% endif %}
 {% endmacro %}
+
+{% macro post_cards(posts, empty_message, videos=false) %}
+  {% if posts %}
+    <ul class="cards {{ 'video-cards' if videos }}">
+      {% for post in posts %}
+        <li class="card">
+          <a class="card-link" href="{{ url_for('entry', post_id=post.id) }}">
+            <span class="card-art">
+              {% if videos %}
+                <img src="https://i.ytimg.com/vi/{{ post.video_id }}/hqdefault.jpg" alt="" loading="lazy"
+                     referrerpolicy="no-referrer" width="480" height="360"
+                     onerror="this.hidden = true">
+                <span class="play" aria-hidden="true">▶</span>
+                {% if post.video_duration %}<span class="runtime">{{ post.video_duration | duration }}</span>{% endif %}
+              {% endif %}
+            </span>
+            {% if post.category %}<span class="eyebrow">{{ post.category }}</span>{% endif %}
+            <span class="post-title">{{ post.title }}</span>
+          </a>
+          {% if videos and post.video_description %}<p>{{ post.video_description }}</p>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">{{ empty_message }}</p>
+  {% endif %}
+{% endmacro %}
