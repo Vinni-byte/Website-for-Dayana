@@ -4,19 +4,12 @@
 <section class="section studio">
   {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
   {% for message in get_flashed_messages() %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
-  {% if page == "login" %}
-    <h1>Studio sign-in</h1>
-    <form method="post" class="editor">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label for="password">Password</label>
-      <input id="password" type="password" name="password" autocomplete="current-password" maxlength="1024" required>
-      <button class="button" type="submit">Sign in</button>
-    </form>
-  {% elif page == "index" %}
+  {% if page == "index" %}
     <h1>Studio</h1>
     <div class="actions">
       <a class="button" href="{{ url_for('edit') }}">New post</a>
       <a href="{{ url_for('manage_collections') }}">Categories, topics, and series</a>
+      <a href="{{ url_for('studio_settings') }}">Settings</a>
       <form method="post" action="{{ url_for('logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="link-button" type="submit">Sign out</button>
