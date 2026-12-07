@@ -102,4 +102,18 @@ python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 Keep `DAYANA_LOCAL_HTTP` unset and serve Studio over HTTPS. Store a protected copy of the encryption key separately from database backups so authenticator data can be restored on another host. Keep the key stable across deployments. If a key is lost, an unused recovery code still works, and Dayana can use one to authorize replacement of the authenticator after the operator has configured a new key.
 
-If Dayana forgets her password, issue the existing one-time operator recovery link. With two-factor authentication enabled, she must also enter a current authenticator code or an unused recovery code. If she has her password but loses her authenticator, she can sign in with a recovery code. Each code is consumed where used, so keep additional codes available for changing security settings. A setup link alone cannot recover a two-factor account whose authenticator and recovery codes are both unavailable.
+## Operator-assisted Studio recovery
+
+Verify Dayana directly, in person or through a phone number you already know, before issuing a recovery link. Use a private runtime shell configured for the correct site's database. Give the link only to Dayana through a private channel and ask her to open it within 30 minutes. She chooses the new password herself.
+
+- **Forgotten password, authenticator or recovery code still available.** Run `flask --app app studio-setup --site-url https://example.com` with the site's HTTPS origin. Dayana enters a new password and, if 2FA is enabled, her current authenticator code or an unused recovery code.
+- **Lost authenticator, password and unused recovery codes still available.** Dayana signs in with her password and one recovery code. In **Studio → Settings**, she selects **Replace authenticator** and verifies with her password and another unused recovery code. Save the new recovery codes. If she has only one code left, use the emergency procedure after confirming she has no other way to complete replacement.
+- **Lost authenticator with no usable recovery codes, including when the password is also lost.** After verifying Dayana directly, run:
+
+  ```sh
+  flask --app app studio-setup --site-url https://example.com --reset-lost-authenticator
+  ```
+
+  Confirm the prompt. This immediately invalidates the old password, authenticator, recovery codes, sessions, and previously issued links. Dayana opens the new single-use link, sets a password, and immediately re-enrolls an authenticator in **Studio → Settings**. 2FA is off between the emergency reset and re-enrollment. If the emergency link expires, issue a normal setup link. The old password stays invalid.
+
+The recovery commands change Studio credentials only. Journal entries, videos, categories, topics, series, and their relationships stay in the database. Public password reset requests and automated recovery email are outside this workflow.
