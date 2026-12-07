@@ -11,37 +11,64 @@ def connect(database):
 
 def migrate(connection):
     connection.execute("BEGIN IMMEDIATE")
-    if connection.execute("PRAGMA user_version").fetchone()[0] >= 1:
-        return
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    if version < 1:
+        for statement in CONTENT_SCHEMA:
+            connection.execute(statement)
+    if version < 2:
+        for statement in STUDIO_SCHEMA:
+            connection.execute(statement)
+        connection.execute("PRAGMA user_version = 2")
 
-    statements = (
-        """CREATE TABLE IF NOT EXISTS posts (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            body TEXT NOT NULL,
-            video_id TEXT,
-            published_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )""",
-        """CREATE TABLE collections (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            kind TEXT NOT NULL CHECK (kind IN ('category', 'topic', 'series')),
-            name TEXT NOT NULL COLLATE NOCASE,
-            UNIQUE (kind, name)
-        )""",
-        "ALTER TABLE posts ADD COLUMN category_id INTEGER REFERENCES collections ON DELETE SET NULL",
-        "ALTER TABLE posts ADD COLUMN series_id INTEGER REFERENCES collections ON DELETE SET NULL",
-        "ALTER TABLE posts ADD COLUMN series_order INTEGER",
-        "ALTER TABLE posts ADD COLUMN video_description TEXT",
-        "ALTER TABLE posts ADD COLUMN video_duration INTEGER",
-        """CREATE TABLE post_topics (
-            post_id INTEGER NOT NULL REFERENCES posts ON DELETE CASCADE,
-            topic_id INTEGER NOT NULL REFERENCES collections ON DELETE CASCADE,
-            PRIMARY KEY (post_id, topic_id)
-        )""",
-        "CREATE INDEX posts_category ON posts(category_id)",
-        "CREATE INDEX posts_series ON posts(series_id, series_order)",
-        "CREATE INDEX post_topics_topic ON post_topics(topic_id)",
-        "PRAGMA user_version = 1",
-    )
-    for statement in statements:
-        connection.execute(statement)
+
+CONTENT_SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS posts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        video_id TEXT,
+        published_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )""",
+    """CREATE TABLE collections (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL CHECK (kind IN ('category', 'topic', 'series')),
+        name TEXT NOT NULL COLLATE NOCASE,
+        UNIQUE (kind, name)
+    )""",
+    "ALTER TABLE posts ADD COLUMN category_id INTEGER REFERENCES collections ON DELETE SET NULL",
+    "ALTER TABLE posts ADD COLUMN series_id INTEGER REFERENCES collections ON DELETE SET NULL",
+    "ALTER TABLE posts ADD COLUMN series_order INTEGER",
+    "ALTER TABLE posts ADD COLUMN video_description TEXT",
+    "ALTER TABLE posts ADD COLUMN video_duration INTEGER",
+    """CREATE TABLE post_topics (
+        post_id INTEGER NOT NULL REFERENCES posts ON DELETE CASCADE,
+        topic_id INTEGER NOT NULL REFERENCES collections ON DELETE CASCADE,
+        PRIMARY KEY (post_id, topic_id)
+    )""",
+    "CREATE INDEX posts_category ON posts(category_id)",
+    "CREATE INDEX posts_series ON posts(series_id, series_order)",
+    "CREATE INDEX post_topics_topic ON post_topics(topic_id)",
+)
+
+
+STUDIO_SCHEMA = (
+    """CREATE TABLE studio_account (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        password_hash TEXT NOT NULL
+    )""",
+    """CREATE TABLE studio_sessions (
+        token_hash TEXT PRIMARY KEY,
+        expires_at INTEGER NOT NULL,
+        last_seen INTEGER NOT NULL
+    )""",
+    """CREATE TABLE studio_setup (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        token_hash TEXT NOT NULL,
+        expires_at INTEGER NOT NULL
+    )""",
+    """CREATE TABLE studio_attempts (
+        bucket TEXT PRIMARY KEY,
+        count INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+    )""",
+)
