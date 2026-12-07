@@ -4,7 +4,25 @@ A public homepage, journal, and video archive, with a private studio for Dayana.
 
 ## Run locally
 
-Requires Python 3.10 or later. In a Bash or Zsh terminal:
+Requires Python 3.10 or later.
+
+### Windows PowerShell
+
+From the repository folder in VS Code, start the site with:
+
+```powershell
+.\start-local.ps1
+```
+
+The launcher uses the existing `.venv`. On a new clone, create it and install dependencies once with `py -3.13 -m venv .venv` and `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`.
+
+Open [the homepage](http://127.0.0.1:5000/) or [Studio](http://127.0.0.1:5000/studio). Sign in with your existing local Studio password. Flask reloads when code changes. Press **Ctrl+C** to stop it.
+
+The launcher always uses `instance/studio-local-test.sqlite3`, including any account and posts already there. It keeps its local signing key in `instance/studio-local-signing.key` for subsequent starts. Git ignores the entire `instance/` directory. The launcher leaves `instance/journal.sqlite3` alone, and it neither issues setup links nor seeds posts. Use this launcher for local development only.
+
+### Bash or Zsh
+
+In a Bash or Zsh terminal:
 
 ```sh
 python3 -m venv .venv
