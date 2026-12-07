@@ -18,7 +18,10 @@ def migrate(connection):
     if version < 2:
         for statement in STUDIO_SCHEMA:
             connection.execute(statement)
-        connection.execute("PRAGMA user_version = 2")
+    if version < 3:
+        for statement in TOTP_SCHEMA:
+            connection.execute(statement)
+        connection.execute("PRAGMA user_version = 3")
 
 
 CONTENT_SCHEMA = (
@@ -69,6 +72,27 @@ STUDIO_SCHEMA = (
     """CREATE TABLE studio_attempts (
         bucket TEXT PRIMARY KEY,
         count INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+    )""",
+)
+
+
+TOTP_SCHEMA = (
+    """CREATE TABLE studio_totp (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        secret BLOB NOT NULL,
+        last_step INTEGER NOT NULL
+    )""",
+    """CREATE TABLE studio_recovery_codes (
+        code_hash TEXT PRIMARY KEY
+    )""",
+    """CREATE TABLE studio_challenges (
+        token_hash TEXT PRIMARY KEY,
+        expires_at INTEGER NOT NULL
+    )""",
+    """CREATE TABLE studio_enrollment (
+        session_hash TEXT PRIMARY KEY REFERENCES studio_sessions(token_hash) ON DELETE CASCADE,
+        secret BLOB NOT NULL,
         expires_at INTEGER NOT NULL
     )""",
 )

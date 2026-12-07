@@ -7,36 +7,49 @@ if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
 
 $instance = Join-Path $PSScriptRoot 'instance'
 $database = Join-Path $instance 'studio-local-test.sqlite3'
-$keyFile = Join-Path $instance 'studio-local-signing.key'
 [void][System.IO.Directory]::CreateDirectory($instance)
 
-if (-not [System.IO.File]::Exists($keyFile)) {
-    $random = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-    try {
-        $bytes = New-Object byte[] 32
-        $random.GetBytes($bytes)
-    } finally {
-        $random.Dispose()
+function Get-LocalKey {
+    param([string]$File, [switch]$Fernet)
+
+    if (-not [System.IO.File]::Exists($File)) {
+        $random = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try {
+            $bytes = New-Object byte[] 32
+            $random.GetBytes($bytes)
+        } finally {
+            $random.Dispose()
+        }
+
+        if ($Fernet) {
+            $value = [Convert]::ToBase64String($bytes).Replace('+', '-').Replace('/', '_')
+        } else {
+            $value = [System.BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+        }
+        $keyBytes = [System.Text.Encoding]::ASCII.GetBytes($value)
+        $stream = [System.IO.File]::Open($File, 'CreateNew', 'Write', 'None')
+        try {
+            $stream.Write($keyBytes, 0, $keyBytes.Length)
+        } finally {
+            $stream.Dispose()
+        }
     }
 
-    $hex = [System.BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
-    $keyBytes = [System.Text.Encoding]::ASCII.GetBytes($hex)
-    $stream = [System.IO.File]::Open($keyFile, 'CreateNew', 'Write', 'None')
-    try {
-        $stream.Write($keyBytes, 0, $keyBytes.Length)
-    } finally {
-        $stream.Dispose()
+    $value = [System.IO.File]::ReadAllText($File).Trim()
+    $pattern = if ($Fernet) { '^[A-Za-z0-9_-]{43}=$' } else { '^[0-9a-f]{64}$' }
+    if ($value -cnotmatch $pattern) {
+        throw "The local key is invalid. Restore $File from your local backup."
     }
+    return $value
 }
 
-$key = [System.IO.File]::ReadAllText($keyFile).Trim()
-if ($key -cnotmatch '^[0-9a-f]{64}$') {
-    throw 'The local signing key is invalid. Restore instance/studio-local-signing.key from your local backup.'
-}
+$key = Get-LocalKey (Join-Path $instance 'studio-local-signing.key')
+$totpKey = Get-LocalKey (Join-Path $instance 'studio-local-totp.key') -Fernet
 
 $settings = @{
     DAYANA_DATABASE = $database
     DAYANA_SECRET_KEY = $key
+    DAYANA_TOTP_KEY = $totpKey
     DAYANA_LOCAL_HTTP = '1'
     DAYANA_OWNER_PASSWORD_HASH = $null
     DAYANA_TRUST_PROXY = $null

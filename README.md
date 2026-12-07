@@ -73,3 +73,33 @@ Share the printed link privately with Dayana. The link expires after 30 minutes 
 An existing `DAYANA_OWNER_PASSWORD_HASH` remains usable until Dayana sets or changes her password in the Studio. The account then uses the password hash stored in SQLite. Keep that database on persistent storage and protect its backups.
 
 Only set `DAYANA_TRUST_PROXY=1` when one trusted reverse proxy controls the rightmost `X-Forwarded-For` value and the application can only be reached through that proxy. Verify this against the hosting configuration before enabling it. This lets login throttling distinguish client IPs behind the proxy.
+
+## Test Studio two-factor authentication on Windows
+
+Stop the running server, then run these commands from the repository folder in PowerShell:
+
+```powershell
+Set-Location 'C:\xampp\htdocs\Website-for-Dayana'
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\start-local.ps1
+```
+
+1. Open [the local Studio](http://127.0.0.1:5000/studio) and sign in with your existing **local** password. Open **Settings**, enter that password in the two-factor section, and select **Set up authenticator**.
+2. In your authenticator app, add a time-based account and scan the QR code. If you are using the same device, choose manual entry and copy the displayed setup key. Enter the current six-digit code in Studio, then save the recovery codes privately. Use a separate authenticator entry for this local test.
+3. Sign out and sign back in. After the password prompt, Studio asks for a fresh authenticator code. If you just used the current code, wait for the next one. Each code works only once and only during its current 30-second window.
+4. To test recovery, sign in with the password and one recovery code. Sign out and try the same recovery code again. It should be rejected. To replace or disable the authenticator, use **Settings** with your current password and a fresh authenticator code or an unused recovery code.
+5. To run the automated checks, use a second terminal in the repository folder and run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+
+The launcher keeps its encryption key in the Git-ignored `instance/studio-local-totp.key`. Keep that file with your local backup. It is separate from the signing key and from any hosted credentials. The existing account, posts, and local signing key are reused.
+
+## Configure two-factor authentication on a hosted site
+
+Generate a Fernet key with the command below in a private environment and supply it as the `DAYANA_TOTP_KEY` server secret. Use a different key from local development and from `DAYANA_SECRET_KEY`.
+
+```sh
+python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'
+```
+
+Keep `DAYANA_LOCAL_HTTP` unset and serve Studio over HTTPS. Store a protected copy of the encryption key separately from database backups so authenticator data can be restored on another host. Keep the key stable across deployments. If a key is lost, an unused recovery code still works, and Dayana can use one to authorize replacement of the authenticator after the operator has configured a new key.
+
+If Dayana forgets her password, issue the existing one-time operator recovery link. With two-factor authentication enabled, she must also enter a current authenticator code or an unused recovery code. If she has her password but loses her authenticator, she can sign in with a recovery code. Each code is consumed where used, so keep additional codes available for changing security settings. A setup link alone cannot recover a two-factor account whose authenticator and recovery codes are both unavailable.

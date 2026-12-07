@@ -1,33 +1,99 @@
 {% extends "base.html" %}
+{% macro factor_input(id="factor", name="factor", authenticator_only=false) %}
+  <label for="{{ id }}">{{ 'Six-digit authenticator code' if authenticator_only else 'Authenticator or recovery code' }}</label>
+  <input id="{{ id }}" name="{{ name }}" autocomplete="one-time-code" autocapitalize="off" spellcheck="false"
+         {% if authenticator_only %}inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+         {% else %}maxlength="39" aria-describedby="{{ id }}-help"{% endif %} required>
+  {% if not authenticator_only %}
+    <small id="{{ id }}-help">Use the current six-digit code from your app, or enter an unused recovery code.</small>
+  {% endif %}
+{% endmacro %}
 {% block title %}Studio · Dayana Jadarian{% endblock %}
 {% block content %}
 <section class="section studio">
+  {% set headings = {
+    "login": "Studio sign-in",
+    "setup": "Set your Studio password",
+    "settings": "Account settings",
+    "verify": "Verify your sign-in",
+    "enroll": "Set up an authenticator",
+    "codes": "Save your recovery codes"
+  } %}
   {% if page == "settings" %}<a href="{{ url_for('studio') }}">← Studio</a>{% endif %}
-  <h1>{{ {"login": "Studio sign-in", "setup": "Set your Studio password", "settings": "Account settings"}[page] }}</h1>
+  <h1>{{ headings[page] }}</h1>
   {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
   {% if page == "settings" and request.args.get("updated") == "1" %}
     <p class="notice" role="status">Password changed. Other devices have been signed out.</p>
   {% endif %}
-  <form method="post" class="editor">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {% if page == "setup" %}
-      <label for="setup-code">One-time setup code</label>
-      <input id="setup-code" name="setup_code" autocomplete="one-time-code" maxlength="43" required>
-      <script src="{{ url_for('static', filename='studio-setup.js') }}" defer></script>
-    {% elif page == "settings" %}
-      <label for="current-password">Current password</label>
-      <input id="current-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+  {% if page == "codes" %}
+    <p>Two-factor authentication is enabled. Save these codes somewhere safe, such as a password manager. Each code works once. This is the only time these codes are shown.</p>
+    <ul class="recovery-codes">
+      {% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}
+    </ul>
+    <a class="button" href="{{ url_for('studio_settings') }}">I’ve saved my codes</a>
+  {% elif page in ("verify", "enroll") %}
+    {% if page == "enroll" %}
+      <p>Open your authenticator app, add an account, and scan this QR code. On the same phone, choose manual entry in the app and copy the setup key below. Choose time-based codes if asked.</p>
+      <img class="authenticator-qr" src="data:image/svg+xml;base64,{{ qr }}" width="220" height="220" alt="QR code for adding Dayana Studio to your authenticator">
+      <details>
+        <summary>Show manual setup key</summary>
+        <p><code class="manual-key">{{ manual_key }}</code></p>
+      </details>
+      <p>Enter the six-digit code to confirm. Keep the setup key private.</p>
     {% endif %}
-    <label for="password">{{ 'Password' if page == 'login' else 'New password' }}</label>
-    {% if page == "login" %}
-      <input id="password" name="password" type="password" autocomplete="current-password" maxlength="1024" required>
-      <button class="button" type="submit">Sign in</button>
-    {% else %}
-      <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
-      <label for="confirm-password">Confirm new password</label>
-      <input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
-      <button class="button" type="submit">{{ 'Set password' if page == 'setup' else 'Change password' }}</button>
+    <form method="post" class="editor">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ factor_input(authenticator_only=page == "enroll") }}
+      <button class="button" type="submit">{{ 'Enable two-factor authentication' if page == 'enroll' else 'Verify and sign in' }}</button>
+    </form>
+    <p><a href="{{ url_for('studio_settings' if page == 'enroll' else 'login') }}">{{ 'Back to settings' if page == 'enroll' else 'Back to sign-in' }}</a></p>
+  {% else %}
+    {% if page == "settings" %}<h2>Change password</h2>{% endif %}
+    <form method="post" class="editor">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if page == "setup" %}
+        <label for="setup-code">One-time setup code</label>
+        <input id="setup-code" name="setup_code" autocomplete="one-time-code" maxlength="43" required>
+        <script src="{{ url_for('static', filename='studio-setup.js') }}" defer></script>
+      {% elif page == "settings" %}
+        <label for="current-password">Current password</label>
+        <input id="current-password" name="current_password" type="password" autocomplete="current-password" maxlength="1024" required>
+      {% endif %}
+      <label for="password">{{ 'Password' if page == 'login' else 'New password' }}</label>
+      {% if page == "login" %}
+        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="1024" required>
+        <button class="button" type="submit">Sign in</button>
+      {% else %}
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+        <label for="confirm-password">Confirm new password</label>
+        <input id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+        {% if two_factor %}{{ factor_input() }}{% endif %}
+        <button class="button" type="submit">{{ 'Set password' if page == 'setup' else 'Change password' }}</button>
+      {% endif %}
+    </form>
+    {% if page == "settings" %}
+      <section class="section" aria-labelledby="authenticator-heading">
+        <h2 id="authenticator-heading">Two-factor authentication</h2>
+        <p>{{ 'On' if two_factor else 'Off' }}</p>
+        {% if can_enroll or two_factor %}
+          <form method="post" action="{{ url_for('studio_authenticator') }}" class="editor">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="authenticator-password">Current password</label>
+            <input id="authenticator-password" name="authenticator_password" type="password"
+                   autocomplete="current-password" maxlength="1024" required>
+            {% if two_factor %}{{ factor_input("authenticator-factor", "authenticator_factor") }}{% endif %}
+            <div class="actions">
+              {% if can_enroll %}
+                <button class="button" name="action" value="enroll">{{ 'Replace authenticator' if two_factor else 'Set up authenticator' }}</button>
+              {% endif %}
+              {% if two_factor %}<button class="link-button" name="action" value="disable">Turn off two-factor authentication</button>{% endif %}
+            </div>
+          </form>
+        {% else %}
+          <p>Authenticator setup is unavailable. Contact the site operator.</p>
+        {% endif %}
+      </section>
     {% endif %}
-  </form>
+  {% endif %}
 </section>
 {% endblock %}
