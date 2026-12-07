@@ -273,7 +273,8 @@ def init_studio_auth(app, db):
                     ):
                         error = "Enter a current authentication code or an unused recovery code."
                     else:
-                        token = update_password(new_hash)
+                        update_password(new_hash)
+                        token = start_session()
                 if error is None:
                     set_cookie_session(token)
                     return redirect(url_for("studio_settings", updated=1), code=303)
@@ -287,7 +288,6 @@ def init_studio_auth(app, db):
         """, (new_hash,))
         revoke_access()
         connection.execute("DELETE FROM studio_attempts")
-        return start_session()
 
     @app.post("/studio/settings/authenticator")
     @owner_only
@@ -412,7 +412,8 @@ def init_studio_auth(app, db):
                             not second_factor().enabled()
                             or second_factor().consume(request.form.get("factor", "").strip(), now)
                         ):
-                            token = update_password(new_hash)
+                            update_password(new_hash)
+                            token = start_session()
                         else:
                             token = None
                     if token:
@@ -423,7 +424,11 @@ def init_studio_auth(app, db):
 
     @app.cli.command("studio-setup")
     @click.option("--site-url", required=True, help="Public HTTPS origin of the site.")
-    def provision_studio(site_url):
+    @click.option(
+        "--reset-lost-authenticator", is_flag=True,
+        help="After verifying the owner directly, revoke existing credentials and issue an emergency setup link.",
+    )
+    def provision_studio(site_url, reset_lost_authenticator):
         """Generate a one-time Studio setup or recovery link."""
         origin = urlsplit(site_url)
         if origin.scheme != "https" or not origin.hostname or origin.username or origin.password or (
@@ -432,9 +437,25 @@ def init_studio_auth(app, db):
             raise click.ClickException("Provide the HTTPS site origin without a path.")
         if not app.secret_key:
             raise click.ClickException("Configure DAYANA_SECRET_KEY first.")
+        if reset_lost_authenticator:
+            if not cipher:
+                raise click.ClickException("Configure DAYANA_TOTP_KEY so the owner can enroll a new authenticator.")
+            click.confirm(
+                "Have you verified Dayana directly and confirmed her authenticator and recovery codes are unavailable? "
+                "This revokes her password, authenticator, recovery codes, and all sessions.",
+                abort=True,
+            )
+            # Prevent password-only access after removing the lost factor.
+            replacement_hash = generate_password_hash(secrets.token_urlsafe(48))
         token = secrets.token_urlsafe(32)
         connection = db()
         with connection:
+            if reset_lost_authenticator:
+                connection.execute("BEGIN IMMEDIATE")
+                if not second_factor().enabled():
+                    raise click.ClickException("Two-factor authentication is off. Issue a normal setup link.")
+                second_factor().disable()
+                update_password(replacement_hash)
             connection.execute("""
                 INSERT INTO studio_setup (id, token_hash, expires_at) VALUES (1, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at

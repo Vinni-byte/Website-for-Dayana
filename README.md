@@ -33,9 +33,9 @@ flask --app app run
 
 Open http://127.0.0.1:5000 to view the public site. The studio stays closed until you configure the owner credentials.
 
-## Set up Dayana’s studio
+## Set up Studio locally
 
-Generate a signing key and set a password hash in your shell. Use a strong, unique password for Dayana’s account. Enter it when prompted:
+Generate a signing key and set a password hash in your shell. Use a strong, unique password for the local Studio account. Enter it when prompted:
 
 ```sh
 export DAYANA_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
@@ -60,26 +60,17 @@ Use the listen address and port required by your host if its proxy runs separate
 
 Set `DAYANA_CONTACT_EMAIL` to an address Dayana wants visitors to see. With the variable unset, the page displays a short availability message.
 
-## Set up or recover Dayana’s account on a hosted site
+## Studio administration
 
-The operator configures `DAYANA_SECRET_KEY` as a random server secret and runs the following once from a private runtime shell. Use the actual public HTTPS origin:
+A server operator provisions the Studio account and assists with recovery using privileged access to the configured site database. The setup page accepts an existing, short-lived, single-use link. Recovery for a 2FA-enabled account also requires a valid second factor unless the operator performs an explicit emergency reset.
 
-```sh
-flask --app app studio-setup --site-url https://example.com
-```
-
-Share the printed link privately with Dayana. The link expires after 30 minutes and works once. It lets her set her password in the browser. Generating a new link invalidates the previous link. Completing setup or recovery signs out other sessions. Dayana can change her password from **Studio → Settings**. Recovery uses a new operator-issued link.
-
-An existing `DAYANA_OWNER_PASSWORD_HASH` remains usable until Dayana sets or changes her password in the Studio. The account then uses the password hash stored in SQLite. Keep that database on persistent storage and protect its backups.
-
-Only set `DAYANA_TRUST_PROXY=1` when one trusted reverse proxy controls the rightmost `X-Forwarded-For` value and the application can only be reached through that proxy. Verify this against the hosting configuration before enabling it. This lets login throttling distinguish client IPs behind the proxy.
+The owner can change their password and manage an authenticator from **Studio → Settings**. Keep signing and encryption keys, setup links, and database backups private. Only enable `DAYANA_TRUST_PROXY=1` when one trusted reverse proxy controls the rightmost `X-Forwarded-For` value and the application can only be reached through that proxy.
 
 ## Test Studio two-factor authentication on Windows
 
 Stop the running server, then run these commands from the repository folder in PowerShell:
 
 ```powershell
-Set-Location 'C:\xampp\htdocs\Website-for-Dayana'
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\start-local.ps1
 ```
@@ -100,6 +91,4 @@ Generate a Fernet key with the command below in a private environment and supply
 python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'
 ```
 
-Keep `DAYANA_LOCAL_HTTP` unset and serve Studio over HTTPS. Store a protected copy of the encryption key separately from database backups so authenticator data can be restored on another host. Keep the key stable across deployments. If a key is lost, an unused recovery code still works, and Dayana can use one to authorize replacement of the authenticator after the operator has configured a new key.
-
-If Dayana forgets her password, issue the existing one-time operator recovery link. With two-factor authentication enabled, she must also enter a current authenticator code or an unused recovery code. If she has her password but loses her authenticator, she can sign in with a recovery code. Each code is consumed where used, so keep additional codes available for changing security settings. A setup link alone cannot recover a two-factor account whose authenticator and recovery codes are both unavailable.
+Keep `DAYANA_LOCAL_HTTP` unset and serve Studio over HTTPS. Store a protected copy of the encryption key separately from database backups so authenticator data can be restored on another host. Keep the key stable across deployments. An unused recovery code can still be used if the authenticator key is unavailable.

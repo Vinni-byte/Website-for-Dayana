@@ -186,6 +186,71 @@ class StudioTOTPTest(unittest.TestCase):
         self.assertEqual(self.get(visitor, "/studio").status_code, 302)
         self.assertEqual(self.password(other).location, "/studio")
 
+    def test_anonymous_visitor_cannot_initiate_recovery(self):
+        self.password(self.owner)
+        self.enroll()
+        visitor = self.app.test_client()
+        self.assertEqual(self.get(visitor, "/studio/forgot-password").status_code, 404)
+        self.assertEqual(self.get(visitor, "/studio/settings").status_code, 302)
+        fields = {"setup_code": "a" * 43, "password": NEW_PASSWORD, "confirm_password": NEW_PASSWORD,
+                  "reset_lost_authenticator": "1"}
+        self.assertEqual(self.form(visitor, "/studio/setup", **fields).status_code, 400)
+        self.assertEqual(self.post(visitor, "/studio/setup", **fields).status_code, 422)
+        self.assertEqual(self.password(visitor, NEW_PASSWORD).status_code, 401)
+        self.assertEqual(self.password(visitor).location, "/studio/sign-in/verify")
+        self.assertEqual(self.get(self.owner, "/studio").status_code, 200)
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM studio_setup").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM studio_totp").fetchone()[0], 1)
+
+    def test_operator_emergency_recovery_preserves_site_content(self):
+        self.password(self.owner)
+        _, codes = self.enroll()
+        old_link = self.setup_link()
+        challenged = self.app.test_client()
+        self.assertEqual(self.password(challenged).location, "/studio/sign-in/verify")
+
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO collections (id, kind, name) VALUES (1, 'topic', 'Life')")
+            db.execute("INSERT INTO post_topics VALUES (9, 1)")
+            db.execute("UPDATE posts SET video_id = ? WHERE id = 9", ("dQw4w9WgXcQ",))
+            tables = ("posts", "collections", "post_topics")
+            original = [db.execute(f"SELECT * FROM {table}").fetchall() for table in tables]
+
+        runner = self.app.test_cli_runner()
+        args = ["studio-setup", "--site-url", ORIGIN, "--reset-lost-authenticator"]
+        self.assertNotEqual(runner.invoke(args=args, input="n\n").exit_code, 0)
+        self.assertEqual(self.get(self.owner, "/studio").status_code, 200)
+        result = runner.invoke(args=args, input="y\n")
+        self.assertEqual(result.exit_code, 0, result.output)
+        link = result.output.strip().split("#")[-1]
+        self.assertEqual(self.get(self.owner, "/studio").status_code, 302)
+        self.assertEqual(self.get(challenged, "/studio/sign-in/verify").location, "/studio/sign-in")
+        self.assertEqual(self.password(challenged).status_code, 401)
+
+        recovery = self.app.test_client()
+        fields = {"password": NEW_PASSWORD, "confirm_password": NEW_PASSWORD}
+        self.assertEqual(self.post(recovery, "/studio/setup", setup_code=old_link, **fields).status_code, 422)
+        self.assertEqual(self.post(recovery, "/studio/setup", setup_code=link, **fields).status_code, 303)
+        self.assertEqual(self.post(recovery, "/studio/setup", setup_code=link, **fields).status_code, 422)
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM studio_totp").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM studio_recovery_codes").fetchone()[0], 0)
+            self.assertEqual([db.execute(f"SELECT * FROM {table}").fetchall() for table in tables], original)
+
+        action = "/studio/settings/authenticator"
+        setup = self.post(recovery, action, form_page="/studio/settings", action="enroll",
+                          authenticator_password=NEW_PASSWORD)
+        self.assertEqual(setup.status_code, 303)
+        enrollment = self.get(recovery, setup.location)
+        secret = re.search(rb'<code class="manual-key">([A-Z2-7]+)</code>', enrollment.data).group(1).decode()
+        totp = pyotp.TOTP(secret)
+        confirm = self.post(recovery, setup.location, factor=totp.at(self.current_time))
+        self.assertIn(b"Save your recovery codes", confirm.data)
+        self.assertEqual(self.password(challenged, NEW_PASSWORD).location, "/studio/sign-in/verify")
+        self.assertEqual(self.verify(challenged, codes[0]).status_code, 401)
+        self.assertEqual(self.verify(challenged, self.next_code(totp)).status_code, 303)
+
 
 if __name__ == "__main__":
     unittest.main()
