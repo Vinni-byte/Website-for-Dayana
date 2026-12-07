@@ -20,6 +20,7 @@ def create_app():
     app.config.from_mapping(
         CONTACT_EMAIL=os.getenv("DAYANA_CONTACT_EMAIL", "").strip(),
         SECRET_KEY=os.getenv("DAYANA_SECRET_KEY"),
+        TOTP_KEY=os.getenv("DAYANA_TOTP_KEY"),
         OWNER_PASSWORD_HASH=os.getenv("DAYANA_OWNER_PASSWORD_HASH"),
         DATABASE=os.getenv("DAYANA_DATABASE", str(Path(app.instance_path) / "journal.sqlite3")),
         SESSION_COOKIE_SECURE=os.getenv("DAYANA_LOCAL_HTTP") != "1",

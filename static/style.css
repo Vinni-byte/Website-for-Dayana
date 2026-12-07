@@ -186,3 +186,17 @@ h1 { margin: 0; font-size: clamp(3rem, 6.8vw, 6rem); line-height: .99; overflow-
   .cards, .video-cards { grid-template-columns: minmax(0, 1fr); }
   .filters label { min-width: 0; }
 }
+
+.authenticator-qr {
+  display: block;
+  width: min(220px, 100%);
+  height: auto;
+  margin-block: 1rem;
+}
+.manual-key, .recovery-codes code { overflow-wrap: anywhere; }
+.recovery-codes {
+  display: grid;
+  gap: .45rem;
+  padding-left: 1.5rem;
+  margin-bottom: 1.5rem;
+}
