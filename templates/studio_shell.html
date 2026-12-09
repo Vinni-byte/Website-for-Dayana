@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Studio · Dayana Jadarian{% endblock %}
+{% block content %}
+  <div class="studio-workspace">
+    {% include "_studio_nav.html" %}
+    <section class="studio-main">
+      {% for message in get_flashed_messages() %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+      {% block workspace %}{% endblock %}
+    </section>
+  </div>
+{% endblock %}

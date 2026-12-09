@@ -1,0 +1,90 @@
+{% extends "studio_shell.html" %}
+{% block workspace %}
+  <h1>{{ 'Edit entry' if post else 'Add a video' if kind == 'video' else 'Write a journal entry' }}</h1>
+  <div class="actions">
+    <span class="content-status">{{ 'Unpublished changes' if post and draft else 'Published' if post else 'Draft' if draft else 'New entry' }}</span>
+    {% if post %}<a href="{{ url_for('entry', post_id=post.id) }}">View live post</a>{% endif %}
+  </div>
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  {% if conflict %}<p><a href="{{ request.path }}">Open latest version</a></p>{% endif %}
+  <form method="post" class="editor studio-edit-form" data-editor-form {% if conflict %}data-conflict{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="version" value="{{ version }}">
+    <input type="hidden" name="draft_id" value="{{ draft_id }}">
+    <input type="hidden" name="document" value="{{ document }}">
+    <div class="studio-writing">
+      <label for="title">Title</label>
+      <input id="title" name="title" value="{{ fields.title }}" maxlength="160" placeholder="Give your entry a title">
+      <div class="editor-label" id="writing-label">Article</div>
+      <div class="writing-toolbar" role="group" aria-label="Text formatting" hidden>
+        <button type="button" data-command="heading2" aria-pressed="false">Heading</button>
+        <button type="button" data-command="heading3" aria-pressed="false">Subheading</button>
+        <button type="button" data-command="bold" aria-pressed="false">Bold</button>
+        <button type="button" data-command="italic" aria-pressed="false">Italic</button>
+        <button type="button" data-command="bulletList" aria-pressed="false">Bullets</button>
+        <button type="button" data-command="orderedList" aria-pressed="false">Numbers</button>
+        <button type="button" data-command="blockquote" aria-pressed="false">Quote</button>
+        <button type="button" data-command="link" aria-pressed="false">Link</button>
+      </div>
+      <div data-writing-area></div>
+      <p data-editor-fallback role="status">Loading the visual editor… If it doesn’t load, enable JavaScript and reload the page.</p>
+      <dialog class="link-dialog" data-link-dialog aria-labelledby="link-heading">
+        <h2 id="link-heading">Add or edit a link</h2>
+        <label for="link-url">Web address</label>
+        <input id="link-url" type="url" placeholder="https://example.com">
+        <p data-link-error role="alert" hidden>Enter a full http or https address.</p>
+        <div class="actions">
+          <button type="button" class="button" data-link-save>Apply link</button>
+          <button type="button" data-link-remove>Remove link</button>
+          <button type="button" data-link-cancel>Cancel</button>
+        </div>
+      </dialog>
+    </div>
+    <details class="studio-details" {% if kind == 'video' or error %}open{% endif %}>
+      <summary>Post details</summary>
+      <div class="editor">
+      <label for="video-url">YouTube video URL <small>(optional)</small></label>
+      <input id="video-url" type="url" name="video_url" value="{{ fields.video_url }}" placeholder="https://youtu.be/…">
+      <label for="video-description">Video description <small>(optional)</small></label>
+      <textarea id="video-description" name="video_description" rows="3" maxlength="500">{{ fields.video_description }}</textarea>
+      <label for="video-duration">Video duration in seconds <small>(optional)</small></label>
+      <input id="video-duration" type="number" name="video_duration" value="{{ fields.video_duration }}" min="1" max="999999">
+      {% for kind, selected in [('category', category_id), ('series', series_id)] %}
+        {% if groups[kind] %}
+          <label for="{{ kind }}">{{ kind | capitalize }} <small>(optional)</small></label>
+          <select id="{{ kind }}" name="{{ kind }}_id">
+            <option value="">None</option>
+            {% for item in groups[kind] %}
+              <option value="{{ item.id }}" {% if item.id == selected %}selected{% endif %}>{{ item.name }}</option>
+            {% endfor %}
+          </select>
+        {% endif %}
+      {% endfor %}
+      {% if groups.series %}
+        <label for="series-order">Series position <small>(optional)</small></label>
+        <input id="series-order" type="number" name="series_order" value="{{ fields.series_order }}" min="1" max="999999">
+      {% endif %}
+      {% if groups.topic %}
+        <fieldset class="topic-options">
+          <legend>Topics</legend>
+          {% for item in groups.topic %}
+            <label><input type="checkbox" name="topic_id" value="{{ item.id }}" {% if item.id in topic_ids %}checked{% endif %}> {{ item.name }}</label>
+          {% endfor %}
+        </fieldset>
+      {% endif %}
+
+      </div>
+    </details>
+    <div class="studio-save actions">
+      <button class="button secondary" type="submit" name="action" value="save" disabled>Save draft</button>
+      <button class="button secondary" type="submit" name="action" value="preview" disabled>Preview</button>
+      <button class="button" type="submit" name="action" value="publish" disabled>{{ 'Publish changes' if post else 'Publish' }}</button>
+      <span data-save-status role="status" aria-live="polite"></span>
+    </div>
+  </form>
+  <div class="actions editor-footer">
+    {% if draft %}<a href="{{ url_for('discard_draft', draft_id=draft.id) }}">Discard draft</a>{% endif %}
+    {% if post %}<a href="{{ url_for('delete', post_id=post.id) }}">Delete published post</a>{% endif %}
+  </div>
+  <script src="{{ url_for('static', filename='studio-editor.bundle.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "studio_shell.html" %}
+{% macro content_row(post, draft=false) %}
+  {% set edit_url = url_for('edit_draft', draft_id=post.id) if draft else url_for('edit', post_id=post.id) %}
+  <li class="workspace-row">
+    <div>
+      <a class="post-title" href="{{ edit_url }}">{{ post.title or 'Untitled draft' }}</a>
+      <p class="workspace-meta">
+        <span class="content-status">{{ ('Unpublished changes' if post.post_id else 'Draft') if draft else ('Published · Unpublished changes' if post.draft_id else 'Published') }}</span>
+        <span>{{ (post.updated_at if draft else post.published_at) | journal_date }}</span>
+      </p>
+    </div>
+    {% if not draft or post.post_id %}
+      <a href="{{ url_for('entry', post_id=post.post_id if draft else post.id) }}">View live post</a>
+    {% endif %}
+  </li>
+{% endmacro %}
+{% block workspace %}
+  <h1>{{ {'overview': 'Welcome, Dayana.', 'journal': 'Journal', 'videos': 'Videos', 'drafts': 'Drafts'}[view] }}</h1>
+  <div class="actions workspace-actions">
+    {% if view != 'videos' %}<a class="button" href="{{ url_for('edit') }}">Write a journal entry</a>{% endif %}
+    {% if view != 'journal' %}<a class="button secondary" href="{{ url_for('edit', kind='video') }}">Add a video</a>{% endif %}
+  </div>
+  {% if view == 'overview' %}
+    <dl class="workspace-counts">
+      <div><dt>Published entries</dt><dd>{{ posts | length }}</dd></div>
+      <div><dt>Published videos</dt><dd>{{ video_count }}</dd></div>
+      <div><dt>Drafts</dt><dd>{{ drafts | length }}</dd></div>
+    </dl>
+    <h2>Recent activity</h2>
+    {% if recent %}
+      <ul class="workspace-list">
+        {% for time, draft, item in recent %}
+          <li class="workspace-row">
+            <div>
+              <a class="post-title" href="{{ url_for('edit_draft', draft_id=item.id) if draft else url_for('edit', post_id=item.id) }}">{{ item.title or 'Untitled draft' }}</a>
+              <p class="workspace-meta">{{ 'Draft saved' if draft else 'Changes published' if item.updated_at else 'Published' }} · {{ time | journal_date }} at {{ time[11:16] }} UTC</p>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">When you save a draft or publish an entry, it will appear here. Start with a thought you’d like to keep.</p>
+    {% endif %}
+  {% elif view == 'drafts' %}
+    {% if drafts %}
+      <ul class="workspace-list">{% for item in drafts %}{{ content_row(item, true) }}{% endfor %}</ul>
+    {% else %}
+      <p class="empty">You have no drafts yet. Start an entry or video and save it here until you’re ready to share it.</p>
+    {% endif %}
+  {% else %}
+    {% set displayed = posts | selectattr('video_id') | list if view == 'videos' else posts %}
+    {% if displayed %}
+      <ul class="workspace-list">{% for item in displayed %}{{ content_row(item) }}{% endfor %}</ul>
+    {% else %}
+      <p class="empty">{{ 'Your videos will appear here when you publish them.' if view == 'videos' else 'Your journal is ready for its first published entry.' }}</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

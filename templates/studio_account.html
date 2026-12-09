@@ -19,7 +19,10 @@
     "enroll": "Set up an authenticator",
     "codes": "Save your recovery codes"
   } %}
-  {% if page == "settings" %}<a href="{{ url_for('studio') }}">← Studio</a>{% endif %}
+  {% if page == "settings" %}
+    {% include "_studio_nav.html" %}
+    <p><a href="{{ url_for('manage_collections') }}">Manage categories, topics, and series</a></p>
+  {% endif %}
   <h1>{{ headings[page] }}</h1>
   {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
   {% if page == "settings" and request.args.get("updated") == "1" %}

@@ -7,12 +7,14 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from flask import (
-    Flask, abort, flash, g, redirect, render_template, request, url_for,
+    Flask, abort, g, redirect, render_template, request, url_for,
 )
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from journal_db import connect, migrate
 from studio_auth import init_studio_auth
+from rich_text import render_document
+from studio_editor import register_editor
 
 
 def create_app():
@@ -168,12 +170,10 @@ def create_app():
     def entry(post_id):
         post = get_post(post_id)
         series = db().execute("SELECT id, name FROM collections WHERE id = ?", (post["series_id"],)).fetchone()
-        return render_template("entry.html", post=post, topics=post_topics(post_id), series=series)
+        return render_template("entry.html", post=post, topics=post_topics(post_id), series=series,
+                               rich_content=render_document(post["rich_body"]))
 
-    @app.get("/studio")
-    @owner_only
-    def studio():
-        return render_template("studio.html", page="index", posts=list_posts())
+    register_editor(app, db, owner_only, get_post, collections, post_topics, youtube_id)
 
     @app.route("/studio/collections", methods=["GET", "POST"])
     @owner_only
@@ -206,105 +206,6 @@ def create_app():
                 else:
                     return redirect(url_for("manage_collections"), code=303)
         return render_template("collections.html", groups=groups, error=error), 422 if error else 200
-
-    @app.route("/studio/new", defaults={"post_id": None}, methods=["GET", "POST"])
-    @app.route("/studio/<int:post_id>/edit", methods=["GET", "POST"])
-    @owner_only
-    def edit(post_id):
-        post = get_post(post_id) if post_id is not None else None
-        groups = {kind: collections(kind) for kind in ("category", "topic", "series")}
-        fields = {
-            "title": post["title"] if post else "",
-            "body": post["body"] if post else "",
-            "video_url": f"https://youtu.be/{post['video_id']}" if post and post["video_id"] else "",
-            "video_description": (post["video_description"] or "") if post else "",
-            "video_duration": str(post["video_duration"] or "") if post else "",
-            "series_order": str(post["series_order"] or "") if post and post["series_id"] else "",
-        }
-        category_id = post["category_id"] if post else None
-        series_id = post["series_id"] if post else None
-        topic_ids = {topic["id"] for topic in post_topics(post_id)} if post else set()
-        error = None
-        if request.method == "POST":
-            fields = {name: request.form.get(name, "").strip() for name in fields}
-            category_id = request.form.get("category_id", type=int)
-            series_id = request.form.get("series_id", type=int)
-            topic_ids = set(request.form.getlist("topic_id", type=int))
-            video_id = youtube_id(fields["video_url"])
-            duration_value = fields["video_duration"]
-            order_value = fields["series_order"]
-            if not 1 <= len(fields["title"]) <= 160:
-                error = "Enter a title of 1–160 characters."
-            elif fields["video_url"] and not video_id:
-                error = "Enter a valid YouTube video URL."
-            elif not fields["body"] and not video_id:
-                error = "Write something or add a video."
-            elif len(fields["body"]) > 40000:
-                error = "Keep the text to 40,000 characters or fewer."
-            elif video_id and (len(fields["video_description"]) > 500 or
-                               duration_value and not re.fullmatch(r"[1-9][0-9]{0,5}", duration_value)):
-                error = "Use up to 500 characters for the description and enter the duration in whole seconds."
-            elif series_id and order_value and not re.fullmatch(r"[1-9][0-9]{0,5}", order_value):
-                error = "Enter a positive whole number for the series position."
-            elif (
-                category_id is not None and category_id not in {item["id"] for item in groups["category"]}
-                or series_id is not None and series_id not in {item["id"] for item in groups["series"]}
-                or not topic_ids <= {item["id"] for item in groups["topic"]}
-            ):
-                error = "Choose categories, topics, and series from the available options."
-            else:
-                values = (
-                    fields["title"], fields["body"], video_id,
-                    (fields["video_description"] or None) if video_id else None,
-                    int(duration_value) if video_id and duration_value else None,
-                    category_id, series_id, int(order_value) if series_id and order_value else None,
-                )
-                connection = db()
-                try:
-                    with connection:
-                        if post is None:
-                            post_id = connection.execute("""
-                                INSERT INTO posts (title, body, video_id, video_description, video_duration,
-                                                   category_id, series_id, series_order)
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                            """, values).lastrowid
-                        else:
-                            updated = connection.execute("""
-                                UPDATE posts SET title = ?, body = ?, video_id = ?, video_description = ?,
-                                    video_duration = ?, category_id = ?, series_id = ?, series_order = ?
-                                WHERE id = ?
-                            """, (*values, post_id))
-                            if updated.rowcount == 0:
-                                abort(404)
-                        connection.execute("DELETE FROM post_topics WHERE post_id = ?", (post_id,))
-                        connection.executemany(
-                            "INSERT INTO post_topics (post_id, topic_id) VALUES (?, ?)",
-                            [(post_id, topic_id) for topic_id in topic_ids],
-                        )
-                except sqlite3.IntegrityError:
-                    error = "A category, topic, or series has changed. Choose from the available options."
-                    groups = {kind: collections(kind) for kind in groups}
-                else:
-                    flash("Changes saved." if post else "Post published.")
-                    return redirect(url_for("studio"), code=303)
-        return render_template(
-            "studio.html", page="edit", post=post, fields=fields, groups=groups,
-            category_id=category_id, series_id=series_id, topic_ids=topic_ids, error=error,
-        ), 422 if error else 200
-
-    @app.route("/studio/<int:post_id>/delete", methods=["GET", "POST"])
-    @owner_only
-    def delete(post_id):
-        post = get_post(post_id)
-        if request.method == "GET":
-            return render_template("studio.html", page="delete", post=post)
-        connection = db()
-        with connection:
-            deleted = connection.execute("DELETE FROM posts WHERE id = ?", (post_id,))
-            if deleted.rowcount == 0:
-                abort(404)
-        flash("Post deleted.")
-        return redirect(url_for("studio"), code=303)
 
     return app
 
