@@ -100,3 +100,26 @@ Open **Studio → Overview**, then choose **Write a journal entry** or **Add a v
 The editor bundle is included and served by Flask. Node.js is needed only if you change the editor source. To rebuild it, run `npm ci` and `npm run build` in the `editor` directory. Tiptap and its bundled dependencies run locally in the browser.
 
 The SQLite migration runs on startup and leaves existing publications and Studio accounts in place. Use a copy of the database for migration testing and keep a pre-upgrade backup before opening a database containing content you want to keep.
+
+## Media Library
+
+Install the updated requirements after pulling the Media Library change. In Windows PowerShell, from the project directory:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\start-local.ps1
+```
+
+Pillow processes still JPEG, PNG, and WebP images. Studio accepts files up to 25 MB and 60 megapixels, corrects orientation, strips metadata, and creates a 2,000-pixel WebP and a 480-pixel thumbnail without stretching the image. Only the processed variants are retained.
+
+For direct HEIC/HEIF support, optionally install the open-source Pillow plugin. Restart Flask after installation:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: "pillow-heif>=1.1,<2"
+```
+
+If there is no wheel for your Python or an iPhone photo does not decode, export a JPEG and upload it instead. For future photos, the iPhone **Settings → Camera → Formats → Most Compatible** option saves JPEG photos where supported.
+
+Studio images stay private until a published post references them. Removing the last published reference stops the site from serving the image publicly. Visitors may retain a copy they saved while it was public. Library alternative text and captions are defaults copied into each post or draft when the image is selected.
+
+By default, the media root is a `<database-stem>-media` folder next to the SQLite file. The Windows launcher uses the local database under the Git-ignored `instance/` directory and its matching media root. For other launch methods, set `DAYANA_MEDIA_ROOT` to a persistent directory outside the web server's document root and Git checkout. Flask uses a database-specific subdirectory within that root. Keep it alongside your database backups. For a consistent backup or move, stop writes, back up SQLite and its media subdirectory together, then restore both before starting Flask. Keep signing and TOTP keys separately protected as described above.

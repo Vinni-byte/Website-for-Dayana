@@ -7,12 +7,12 @@ from datetime import datetime, timezone
 
 from flask import abort, flash, redirect, render_template, request, url_for
 
-from rich_text import from_plain, parse_document, render_document
+from rich_text import clean_media, from_plain, media_ids, parse_document, render_document
 
 
 COLUMNS = (
     "title", "body", "rich_body", "video_id", "video_description", "video_duration",
-    "category_id", "series_id", "series_order",
+    "category_id", "series_id", "series_order", "cover_id", "cover_alt", "cover_caption",
 )
 PLACEHOLDERS = ", ".join("?" for _ in COLUMNS)
 ASSIGNMENTS = ", ".join(f"{name} = ?" for name in COLUMNS)
@@ -79,6 +79,9 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
         groups = {kind: collections(kind) for kind in ("category", "topic", "series")}
         fields = {
             "title": source["title"] if source else "",
+            "cover_id": (source["cover_id"] or "") if source else "",
+            "cover_alt": source["cover_alt"] if source else "",
+            "cover_caption": source["cover_caption"] if source else "",
             "video_url": f"https://youtu.be/{source['video_id']}" if source and source["video_id"] else "",
             "video_description": (source["video_description"] or "") if source else "",
             "video_duration": str(source["video_duration"] or "") if source else "",
@@ -113,7 +116,7 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
             if (draft and supplied_id != draft["id"]) or request.form.get("version") != version:
                 return conflict()
             try:
-                values = validated_values(fields, document, category_id, series_id, topic_ids, groups,
+                values, images = validated_values(fields, document, category_id, series_id, topic_ids, groups,
                                           publishing=action == "publish", kind=kind)
             except ValueError as exc:
                 return render(str(exc), 422)
@@ -139,10 +142,17 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
                     }):
                         return conflict()
 
+                    if images:
+                        placeholders = ", ".join("?" for _ in images)
+                        count = connection.execute(
+                            f"SELECT count(*) FROM media_assets WHERE id IN ({placeholders})", tuple(images)
+                        ).fetchone()[0]
+                        if count != len(images):
+                            return render("An image is no longer available. Remove it or choose another.", 422)
                     if action == "publish":
-                        post_id = publish(connection, post, draft, draft_id, values, topic_ids)
+                        post_id = publish(connection, post, draft, draft_id, values, topic_ids, images)
                     else:
-                        save_draft(connection, post, draft, draft_id, kind, values, topic_ids)
+                        save_draft(connection, post, draft, draft_id, kind, values, topic_ids, images)
                 if action == "publish":
                     flash("Changes published." if post else "Post published.")
                     return redirect(url_for("edit", post_id=post_id), code=303)
@@ -164,7 +174,11 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
         )
         series = db().execute("SELECT id, name FROM collections WHERE id = ?", (post["series_id"],)).fetchone()
         return render_template("entry.html", post=post, topics=draft_topics(draft_id), series=series,
-                               rich_content=render_document(post["rich_body"]), preview=draft)
+                               rich_content=render_document(
+                                   post["rich_body"], lambda media_id: url_for(
+                                       "private_media", asset_id=media_id, variant="web"
+                                   )
+                               ), preview=draft)
 
     @app.route("/studio/<int:post_id>/delete", methods=["GET", "POST"])
     @owner_only
@@ -207,20 +221,29 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
             raise ValueError("Enter a valid YouTube video URL.")
         if publishing and kind == "video" and not video_id:
             raise ValueError("Add a YouTube video before publishing.")
-        if publishing and not body and not video_id:
-            raise ValueError("Write something or add a video before publishing.")
+        images = media_ids(rich_body)
+        if publishing and not body and not video_id and not images:
+            raise ValueError("Write something or add an inline image or video before publishing.")
         if len(fields["video_description"]) > 500 or duration and not re.fullmatch(r"[1-9][0-9]{0,5}", duration):
             raise ValueError("Use up to 500 characters for the description and enter the duration in whole seconds.")
         if series_id and order and not re.fullmatch(r"[1-9][0-9]{0,5}", order):
             raise ValueError("Enter a positive whole number for the series position.")
         if not selections_valid(category_id, series_id, topic_ids, groups):
             raise ValueError("Choose categories, topics, and series from the available options.")
+        cover = clean_media({
+            "mediaId": fields["cover_id"], "alt": fields["cover_alt"], "caption": fields["cover_caption"],
+        }) if fields["cover_id"] else {"mediaId": None, "alt": "", "caption": ""}
+        if cover["mediaId"]:
+            images.add(cover["mediaId"])
+        if len(images) > 100:
+            raise ValueError("Use up to 100 different images in one article.")
         return (
             fields["title"], body, json.dumps(rich_body, ensure_ascii=False, separators=(",", ":")),
             video_id, (fields["video_description"] or None) if video_id or not publishing else None,
             int(duration) if duration and (video_id or not publishing) else None,
             category_id, series_id, int(order) if series_id and order else None,
-        )
+            cover["mediaId"], cover["alt"], cover["caption"],
+        ), images
 
 
 def selections_valid(category_id, series_id, topic_ids, groups):
@@ -235,22 +258,24 @@ def editor_conflict():
     return render_template("studio_conflict.html"), 409
 
 
-def save_draft(connection, post, draft, draft_id, kind, values, topic_ids):
+def save_draft(connection, post, draft, draft_id, kind, values, topic_ids, images):
     if draft:
         connection.execute(
             f"UPDATE post_drafts SET {ASSIGNMENTS}, revision = revision + 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
             (*values, draft_id),
         )
         connection.execute("DELETE FROM draft_topics WHERE draft_id = ?", (draft_id,))
+        connection.execute("DELETE FROM draft_media WHERE draft_id = ?", (draft_id,))
     else:
         connection.execute(
             f"INSERT INTO post_drafts (id, post_id, revision, kind, {FIELDS}) VALUES (?, ?, 1, ?, {PLACEHOLDERS})",
             (draft_id, post["id"] if post else None, kind, *values),
         )
     connection.executemany("INSERT INTO draft_topics VALUES (?, ?)", [(draft_id, topic) for topic in topic_ids])
+    connection.executemany("INSERT INTO draft_media VALUES (?, ?)", [(draft_id, image) for image in images])
 
 
-def publish(connection, post, draft, draft_id, values, topic_ids):
+def publish(connection, post, draft, draft_id, values, topic_ids, images):
     if post:
         post_id = post["id"]
         connection.execute(
@@ -258,11 +283,13 @@ def publish(connection, post, draft, draft_id, values, topic_ids):
             (*values, post_id),
         )
         connection.execute("DELETE FROM post_topics WHERE post_id = ?", (post_id,))
+        connection.execute("DELETE FROM post_media WHERE post_id = ?", (post_id,))
     else:
         post_id = connection.execute(
             f"INSERT INTO posts (origin_draft, {FIELDS}) VALUES (?, {PLACEHOLDERS})", (draft_id, *values),
         ).lastrowid
     connection.executemany("INSERT INTO post_topics VALUES (?, ?)", [(post_id, topic) for topic in topic_ids])
+    connection.executemany("INSERT INTO post_media VALUES (?, ?)", [(post_id, image) for image in images])
     if draft:
         connection.execute("DELETE FROM post_drafts WHERE id = ?", (draft_id,))
     return post_id

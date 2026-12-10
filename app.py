@@ -15,6 +15,7 @@ from journal_db import connect, migrate
 from studio_auth import init_studio_auth
 from rich_text import render_document
 from studio_editor import register_editor
+from studio_media import UPLOAD_LIMIT, cleanup_media, register_media
 
 
 def create_app():
@@ -35,6 +36,21 @@ def create_app():
     database.parent.mkdir(parents=True, exist_ok=True)
     with closing(connect(database)) as connection, connection:
         migrate(connection)
+        store_id = connection.execute("SELECT id FROM media_store").fetchone()["id"]
+    root = Path(os.getenv("DAYANA_MEDIA_ROOT") or database.with_name(
+        f"{database.stem}-media"
+    )).resolve()
+    if root.is_relative_to(Path(app.static_folder).resolve()):
+        raise RuntimeError("The media root must be outside Flask’s static directory.")
+    app.config["MEDIA_PATH"] = root / store_id
+    with closing(connect(database)) as connection:
+        cleanup_media(app, connection)
+
+    @app.before_request
+    def media_upload_limit():
+        if request.endpoint == "upload_media":
+            request.max_content_length = UPLOAD_LIMIT + 64 * 1024
+
 
     def db():
         if "db" not in g:
@@ -55,6 +71,7 @@ def create_app():
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
     owner_only = init_studio_auth(app, db)
+    register_media(app, db, owner_only)
 
     def get_post(post_id):
         post = db().execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
@@ -171,7 +188,11 @@ def create_app():
         post = get_post(post_id)
         series = db().execute("SELECT id, name FROM collections WHERE id = ?", (post["series_id"],)).fetchone()
         return render_template("entry.html", post=post, topics=post_topics(post_id), series=series,
-                               rich_content=render_document(post["rich_body"]))
+                               rich_content=render_document(
+                                   post["rich_body"], lambda media_id: url_for(
+                                       "public_media", asset_id=media_id, variant="web"
+                                   )
+                               ))
 
     register_editor(app, db, owner_only, get_post, collections, post_topics, youtube_id)
 

@@ -96,7 +96,7 @@ class StudioEditorTest(unittest.TestCase):
         self.assertIn(b"Changed", self.public.get("/series/3").data)
         self.assertIn(b"Changed", self.public.get("/search?q=Private").data)
         with sqlite3.connect(self.database) as connection:
-            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 4)
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 5)
             self.assertEqual(connection.execute("SELECT id, published_at FROM posts").fetchone(), (9, "2020-03-01 05:00:00"))
             self.assertEqual(connection.execute("SELECT password_hash FROM studio_account").fetchone(), (self.password_hash,))
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM post_drafts").fetchone(), (0,))

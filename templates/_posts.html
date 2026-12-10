@@ -24,10 +24,14 @@
         <li class="card">
           <a class="card-link" href="{{ url_for('entry', post_id=post.id) }}">
             <span class="card-art">
-              {% if videos %}
+              {% if post.cover_id %}
+                <img class="cover-card-image" src="{{ url_for('public_media', asset_id=post.cover_id, variant='thumb') }}" alt="{{ post.cover_alt }}" loading="lazy">
+              {% elif videos %}
                 <img src="https://i.ytimg.com/vi/{{ post.video_id }}/hqdefault.jpg" alt="" loading="lazy"
                      referrerpolicy="no-referrer" width="480" height="360"
                      onerror="this.hidden = true">
+              {% endif %}
+              {% if videos %}
                 <span class="play" aria-hidden="true">▶</span>
                 {% if post.video_duration %}<span class="runtime">{{ post.video_duration | duration }}</span>{% endif %}
               {% endif %}

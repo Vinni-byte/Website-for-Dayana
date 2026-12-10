@@ -4,6 +4,7 @@
     {% for destination, label in [('overview', 'Overview'), ('journal', 'Journal'), ('videos', 'Videos'), ('drafts', 'Drafts')] %}
       <a href="{{ url_for('studio', view=destination) }}" {% if view == destination %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
+    <a href="{{ url_for('media_library') }}" {% if request.endpoint in ('media_library', 'media_details') %}aria-current="page"{% endif %}>Media Library</a>
     <a href="{{ url_for('studio_settings') }}" {% if request.endpoint in ('studio_settings', 'manage_collections') %}aria-current="page"{% endif %}>Settings</a>
   </nav>
   <form method="post" action="{{ url_for('logout') }}">

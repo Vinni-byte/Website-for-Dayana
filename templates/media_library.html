@@ -1,0 +1,27 @@
+{% extends "studio_shell.html" %}
+{% block workspace %}
+  <h1>Media Library</h1>
+  <p>{{ totals.count }} {{ 'image' if totals.count == 1 else 'images' }} ·
+    {% if totals.size >= 1048576 %}{{ '%.2f' | format(totals.size / 1048576) }} MB
+    {% elif totals.size %}{{ '%.1f' | format(totals.size / 1024) }} KB
+    {% else %}0 KB{% endif %} stored</p>
+  {% include "_media_upload.html" %}
+  {% if heif %}<p class="workspace-meta">HEIC and HEIF are available on this installation.</p>{% endif %}
+  <form method="get" class="filters" role="search">
+    <label>Search images <input type="search" name="q" value="{{ q }}" maxlength="160"></label>
+    <button class="button secondary" type="submit">Search</button>
+  </form>
+  {% if assets %}
+    <ul class="media-grid">
+      {% for asset in assets %}
+        <li><a href="{{ url_for('media_details', asset_id=asset.id) }}">
+          <img src="{{ url_for('private_media', asset_id=asset.id, variant='thumb') }}" alt="" loading="lazy">
+          <span>{{ asset.name }}</span>
+        </a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">{{ 'No images match your search.' if q else 'Your library is ready for its first photo. Upload an image to use it in an article or as a cover.' }}</p>
+  {% endif %}
+  <script src="{{ url_for('static', filename='studio-media.js') }}" defer></script>
+{% endblock %}

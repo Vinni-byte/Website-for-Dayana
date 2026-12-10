@@ -1,0 +1,11 @@
+<form action="{{ url_for('upload_media') }}" method="post" enctype="multipart/form-data" class="editor" data-media-upload>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>
+    Choose photos
+    <input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple required>
+  </label>
+  <p class="workspace-meta">JPEG, PNG and WebP up to 25 MB. If an iPhone photo won’t open, export it as JPEG and try again.</p>
+  <button type="submit" class="button">Upload images</button>
+  <progress max="100" aria-label="Upload progress" hidden></progress>
+  <p data-upload-status role="status" aria-live="polite"></p>
+</form>

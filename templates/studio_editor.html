@@ -7,10 +7,13 @@
   </div>
   {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
   {% if conflict %}<p><a href="{{ request.path }}">Open latest version</a></p>{% endif %}
-  <form method="post" class="editor studio-edit-form" data-editor-form {% if conflict %}data-conflict{% endif %}>
+  <form method="post" class="editor studio-edit-form" data-editor-form data-media-url="{{ url_for('private_media', asset_id='ASSET_ID', variant='web') }}" {% if conflict %}data-conflict{% endif %}>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="version" value="{{ version }}">
     <input type="hidden" name="draft_id" value="{{ draft_id }}">
+    <input type="hidden" name="cover_id" value="{{ fields.cover_id }}">
+    <input type="hidden" name="cover_alt" value="{{ fields.cover_alt }}">
+    <input type="hidden" name="cover_caption" value="{{ fields.cover_caption }}">
     <input type="hidden" name="document" value="{{ document }}">
     <div class="studio-writing">
       <label for="title">Title</label>
@@ -25,6 +28,7 @@
         <button type="button" data-command="orderedList" aria-pressed="false">Numbers</button>
         <button type="button" data-command="blockquote" aria-pressed="false">Quote</button>
         <button type="button" data-command="link" aria-pressed="false">Link</button>
+        <button type="button" data-media-open="inline">Insert image</button>
       </div>
       <div data-writing-area></div>
       <p data-editor-fallback role="status">Loading the visual editor… If it doesn’t load, enable JavaScript and reload the page.</p>
@@ -43,6 +47,15 @@
     <details class="studio-details" {% if kind == 'video' or error %}open{% endif %}>
       <summary>Post details</summary>
       <div class="editor">
+      <div class="cover-controls">
+        <p><strong>Cover image</strong></p>
+        <div class="card-art cover-preview" data-cover-preview {% if not fields.cover_id %}hidden{% endif %}>
+          <img {% if fields.cover_id %}src="{{ url_for('private_media', asset_id=fields.cover_id, variant='thumb') }}"{% endif %} alt="">
+        </div>
+        <button type="button" class="button secondary" data-media-open="cover">Choose cover</button>
+        <button type="button" class="link-button" data-cover-remove {% if not fields.cover_id %}hidden{% endif %}>Remove cover</button>
+        <small>Card preview above. Use Preview to see the full article.</small>
+      </div>
       <label for="video-url">YouTube video URL <small>(optional)</small></label>
       <input id="video-url" type="url" name="video_url" value="{{ fields.video_url }}" placeholder="https://youtu.be/…">
       <label for="video-description">Video description <small>(optional)</small></label>
@@ -86,5 +99,7 @@
     {% if draft %}<a href="{{ url_for('discard_draft', draft_id=draft.id) }}">Discard draft</a>{% endif %}
     {% if post %}<a href="{{ url_for('delete', post_id=post.id) }}">Delete published post</a>{% endif %}
   </div>
+  {% include "_media_picker.html" %}
+  <script src="{{ url_for('static', filename='studio-media.js') }}" defer></script>
   <script src="{{ url_for('static', filename='studio-editor.bundle.js') }}" defer></script>
 {% endblock %}
