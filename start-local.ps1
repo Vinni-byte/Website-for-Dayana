@@ -48,6 +48,7 @@ $totpKey = Get-LocalKey (Join-Path $instance 'studio-local-totp.key') -Fernet
 
 $settings = @{
     DAYANA_DATABASE = $database
+    DAYANA_MEDIA_ROOT = $null
     DAYANA_SECRET_KEY = $key
     DAYANA_TOTP_KEY = $totpKey
     DAYANA_LOCAL_HTTP = '1'

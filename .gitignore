@@ -16,3 +16,5 @@ instance/
 *.p12
 *.pfx
 node_modules/
+# Default managed media directories, including generated variants
+*-media/

@@ -111,7 +111,7 @@ class StudioTOTPTest(unittest.TestCase):
         self.assertEqual(self.get(other, "/studio").status_code, 302)
         self.assertEqual(self.get(other, "/journal/9").status_code, 200)
         with sqlite3.connect(self.path) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 5)
         self.assertEqual(self.password(other).location, "/studio/sign-in/verify")
         self.assertEqual(self.get(other, "/studio").status_code, 302)
         for route in ("/studio/settings", "/studio/collections", "/studio/new", "/studio/9/edit", "/studio/9/delete"):

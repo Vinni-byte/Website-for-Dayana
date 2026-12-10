@@ -24,7 +24,10 @@ def migrate(connection):
     if version < 4:
         for statement in EDITOR_SCHEMA:
             connection.execute(statement)
-        connection.execute("PRAGMA user_version = 4")
+    if version < 5:
+        for statement in MEDIA_SCHEMA:
+            connection.execute(statement)
+        connection.execute("PRAGMA user_version = 5")
 
 
 CONTENT_SCHEMA = (
@@ -128,4 +131,38 @@ EDITOR_SCHEMA = (
         topic_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
         PRIMARY KEY (draft_id, topic_id)
     )""",
+)
+
+
+MEDIA_SCHEMA = (
+    """CREATE TABLE media_store (id TEXT PRIMARY KEY NOT NULL)""",
+    "INSERT INTO media_store VALUES (lower(hex(randomblob(16))))",
+    """CREATE TABLE media_assets (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        alt TEXT NOT NULL DEFAULT '',
+        caption TEXT NOT NULL DEFAULT '',
+        width INTEGER NOT NULL,
+        height INTEGER NOT NULL,
+        stored_bytes INTEGER NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )""",
+    "ALTER TABLE posts ADD COLUMN cover_id TEXT REFERENCES media_assets(id)",
+    "ALTER TABLE posts ADD COLUMN cover_alt TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE posts ADD COLUMN cover_caption TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE post_drafts ADD COLUMN cover_id TEXT REFERENCES media_assets(id)",
+    "ALTER TABLE post_drafts ADD COLUMN cover_alt TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE post_drafts ADD COLUMN cover_caption TEXT NOT NULL DEFAULT ''",
+    """CREATE TABLE post_media (
+        post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+        media_id TEXT NOT NULL REFERENCES media_assets(id),
+        PRIMARY KEY (post_id, media_id)
+    )""",
+    """CREATE TABLE draft_media (
+        draft_id TEXT NOT NULL REFERENCES post_drafts(id) ON DELETE CASCADE,
+        media_id TEXT NOT NULL REFERENCES media_assets(id),
+        PRIMARY KEY (draft_id, media_id)
+    )""",
+    "CREATE INDEX post_media_asset ON post_media(media_id)",
+    "CREATE INDEX draft_media_asset ON draft_media(media_id)",
 )

@@ -13,6 +13,13 @@
     {% endif %}
     <p class="eyebrow">{{ "Unpublished draft" if preview and not preview.post_id else post.published_at | journal_date }} · {{ 'Video' if post.video_id else 'Writing' }}</p>
     <h1>{{ post.title }}</h1>
+    {% if post.cover_id %}
+      <figure class="article-image article-cover">
+        <img src="{{ url_for('private_media' if preview else 'public_media', asset_id=post.cover_id, variant='web') }}"
+             alt="{{ post.cover_alt }}" decoding="async">
+        {% if post.cover_caption %}<figcaption>{{ post.cover_caption }}</figcaption>{% endif %}
+      </figure>
+    {% endif %}
     {% if series %}<p>Series <a href="{{ url_for('series_detail', series_id=series.id) }}">{{ series.name }}</a></p>{% endif %}
     {% if post.video_id %}
       <iframe class="video" src="https://www.youtube-nocookie.com/embed/{{ post.video_id }}"

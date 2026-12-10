@@ -1,0 +1,17 @@
+<dialog class="media-picker" data-media-picker data-search-url="{{ url_for('media_search') }}" aria-labelledby="picker-heading">
+  <h2 id="picker-heading">Choose an image</h2>
+  <form data-media-search class="filters">
+    <label>Search library <input type="search" name="q" maxlength="160"></label>
+    <button type="submit" class="button secondary">Search</button>
+  </form>
+  <div data-picker-grid class="media-grid"></div>
+  <p data-picker-status role="status" aria-live="polite"></p>
+  <fieldset data-media-selection hidden>
+    <legend>Image details for this article</legend>
+    <label>Alternative text <input name="alt" maxlength="300"></label>
+    <label>Caption <textarea name="caption" maxlength="500" rows="2"></textarea></label>
+    <button type="button" class="button" data-media-apply>Use image</button>
+  </fieldset>
+  {% include "_media_upload.html" %}
+  <button type="button" class="link-button" data-media-close>Cancel</button>
+</dialog>

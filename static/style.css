@@ -250,3 +250,28 @@ h1 { margin: 0; font-size: clamp(3rem, 6.8vw, 6rem); line-height: .99; overflow-
   .studio-sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 .75rem; }
   .studio-sidebar nav { display: flex; flex-wrap: wrap; margin-bottom: .45rem; }
 }
+
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: .75rem; padding: 0; list-style: none; }
+.media-grid a, .media-grid button { display: grid; width: 100%; gap: .35rem; padding: .5rem; border: 1px solid var(--line); background: #fffdfa; color: var(--ink); border-radius: .3rem; text-align: left; overflow-wrap: anywhere; font: inherit; }
+.media-grid button[aria-pressed="true"] { border-color: var(--accent); background: #efe3ea; }
+.media-grid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #f3eced; }
+.media-picker { width: min(45rem, calc(100% - 1rem)); max-height: 92dvh; overflow-y: auto; border: 1px solid var(--line); border-radius: .4rem; background: var(--paper); color: var(--ink); }
+.media-picker::backdrop { background: #271f2a80; }
+.media-picker fieldset:not([hidden]), .cover-controls { display: grid; gap: .45rem; }
+.media-picker fieldset label { display: grid; gap: .2rem; }
+.media-picker fieldset :is(input, textarea) { width: 100%; font: inherit; }
+.media-picker [data-media-upload], [data-media-upload] { margin-block: 1rem; }
+[data-media-upload] input[type="file"] { width: 100%; }
+[data-media-upload] progress { width: 100%; }
+.media-detail-image, .article-image img, .visual-writing img { display: block; max-width: 100%; height: auto; }
+.media-detail-image { max-height: 65vh; object-fit: contain; }
+.article-image { margin: 1.4rem 0; white-space: normal; }
+.article-image figcaption, .visual-writing figcaption { color: var(--muted); font: .9rem/1.5 system-ui, sans-serif; margin-top: .35rem; }
+.visual-writing figure { margin-inline: 0; }
+.card-art .cover-card-image, .cover-preview img { object-fit: contain; }
+.cover-preview { background: #f3eced; }
+@media (max-width: 540px) {
+  .media-picker { width: calc(100% - 1rem); max-height: 95dvh; padding: .85rem; }
+}
+.cover-preview[hidden] { display: none; }
+.studio-main h1 { overflow-wrap: anywhere; }
