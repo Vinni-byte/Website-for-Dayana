@@ -92,3 +92,11 @@ python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 ```
 
 Keep `DAYANA_LOCAL_HTTP` unset and serve Studio over HTTPS. Store a protected copy of the encryption key separately from database backups so authenticator data can be restored on another host. Keep the key stable across deployments. An unused recovery code can still be used if the authenticator key is unavailable.
+
+## Write and publish in Studio
+
+Open **Studio → Overview**, then choose **Write a journal entry** or **Add a video**. Use **Save draft** to keep your work private, **Preview** to save and see the article layout, and **Publish** when it is ready. Draft edits to a published article stay private until you choose **Publish changes**. Both versions use the same public article address after publishing.
+
+The editor bundle is included and served by Flask. Node.js is needed only if you change the editor source. To rebuild it, run `npm ci` and `npm run build` in the `editor` directory. Tiptap and its bundled dependencies run locally in the browser.
+
+The SQLite migration runs on startup and leaves existing publications and Studio accounts in place. Use a copy of the database for migration testing and keep a pre-upgrade backup before opening a database containing content you want to keep.

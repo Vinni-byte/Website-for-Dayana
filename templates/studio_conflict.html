@@ -1,0 +1,6 @@
+{% extends "studio_shell.html" %}
+{% block workspace %}
+  <h1>This entry changed</h1>
+  <p>Studio kept the latest saved version. Go back and copy any unsaved writing before opening the current version.</p>
+  <a class="button" href="{{ url_for('studio', view='drafts') }}">Open Drafts</a>
+{% endblock %}

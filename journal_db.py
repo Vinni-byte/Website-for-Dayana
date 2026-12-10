@@ -21,7 +21,10 @@ def migrate(connection):
     if version < 3:
         for statement in TOTP_SCHEMA:
             connection.execute(statement)
-        connection.execute("PRAGMA user_version = 3")
+    if version < 4:
+        for statement in EDITOR_SCHEMA:
+            connection.execute(statement)
+        connection.execute("PRAGMA user_version = 4")
 
 
 CONTENT_SCHEMA = (
@@ -94,5 +97,35 @@ TOTP_SCHEMA = (
         session_hash TEXT PRIMARY KEY REFERENCES studio_sessions(token_hash) ON DELETE CASCADE,
         secret BLOB NOT NULL,
         expires_at INTEGER NOT NULL
+    )""",
+)
+
+
+EDITOR_SCHEMA = (
+    "ALTER TABLE posts ADD COLUMN rich_body TEXT",
+    "ALTER TABLE posts ADD COLUMN updated_at TEXT",
+    "ALTER TABLE posts ADD COLUMN revision INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE posts ADD COLUMN origin_draft TEXT",
+    "CREATE UNIQUE INDEX posts_origin_draft ON posts(origin_draft)",
+    """CREATE TABLE post_drafts (
+        id TEXT PRIMARY KEY NOT NULL,
+        post_id INTEGER UNIQUE REFERENCES posts(id) ON DELETE CASCADE,
+        revision INTEGER NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        rich_body TEXT,
+        video_id TEXT,
+        video_description TEXT,
+        video_duration INTEGER,
+        category_id INTEGER REFERENCES collections(id) ON DELETE SET NULL,
+        series_id INTEGER REFERENCES collections(id) ON DELETE SET NULL,
+        series_order INTEGER,
+        kind TEXT NOT NULL CHECK (kind IN ('journal', 'video'))
+    )""",
+    """CREATE TABLE draft_topics (
+        draft_id TEXT NOT NULL REFERENCES post_drafts(id) ON DELETE CASCADE,
+        topic_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+        PRIMARY KEY (draft_id, topic_id)
     )""",
 )

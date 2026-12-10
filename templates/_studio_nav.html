@@ -1,0 +1,13 @@
+<aside class="studio-sidebar">
+  <p class="eyebrow">Dayana’s Studio</p>
+  <nav aria-label="Studio navigation">
+    {% for destination, label in [('overview', 'Overview'), ('journal', 'Journal'), ('videos', 'Videos'), ('drafts', 'Drafts')] %}
+      <a href="{{ url_for('studio', view=destination) }}" {% if view == destination %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    <a href="{{ url_for('studio_settings') }}" {% if request.endpoint in ('studio_settings', 'manage_collections') %}aria-current="page"{% endif %}>Settings</a>
+  </nav>
+  <form method="post" action="{{ url_for('logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="link-button" type="submit">Sign out</button>
+  </form>
+</aside>

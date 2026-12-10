@@ -2,8 +2,16 @@
 {% block title %}{{ post.title }} · Dayana Jadarian{% endblock %}
 {% block content %}
   <article class="section reading">
-    <a href="{{ url_for('journal') }}">← Journal</a>
-    <p class="eyebrow">{{ post.published_at | journal_date }} · {{ 'Video' if post.video_id else 'Writing' }}</p>
+    {% if preview %}
+      <div class="notice">
+        <strong>Private preview</strong>
+        {% for message in get_flashed_messages() %}<p role="status">{{ message }}</p>{% endfor %}
+        <a href="{{ url_for('edit_draft', draft_id=preview.id) }}">← Back to editing</a>
+      </div>
+    {% else %}
+      <a href="{{ url_for('journal') }}">← Journal</a>
+    {% endif %}
+    <p class="eyebrow">{{ "Unpublished draft" if preview and not preview.post_id else post.published_at | journal_date }} · {{ 'Video' if post.video_id else 'Writing' }}</p>
     <h1>{{ post.title }}</h1>
     {% if series %}<p>Series <a href="{{ url_for('series_detail', series_id=series.id) }}">{{ series.name }}</a></p>{% endif %}
     {% if post.video_id %}
@@ -13,7 +21,8 @@
       <p><a href="https://www.youtube.com/watch?v={{ post.video_id }}">Watch on YouTube</a>{% if post.video_duration %} · {{ post.video_duration | duration }}{% endif %}</p>
       {% if post.video_description %}<p>{{ post.video_description }}</p>{% endif %}
     {% endif %}
-    {% if post.body %}<div class="entry-text">{{ post.body }}</div>{% endif %}
+    {% if rich_content %}<div class="entry-text formatted">{{ rich_content }}</div>
+    {% elif post.body %}<div class="entry-text">{{ post.body }}</div>{% endif %}
     {% if topics %}
       <ul class="topic-links" aria-label="Topics">
         {% for topic in topics %}<li><a href="{{ url_for('search', topic=topic.id) }}">{{ topic.name }}</a></li>{% endfor %}

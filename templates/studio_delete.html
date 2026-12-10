@@ -1,0 +1,12 @@
+{% extends "studio_shell.html" %}
+{% block workspace %}
+  <h1>{{ 'Discard draft' if draft else 'Delete published post' }}</h1>
+  <p>Remove “{{ (draft or post).title or 'Untitled draft' }}”? This can’t be undone.</p>
+  <p>{{ 'Only the private draft will be removed.' if draft else 'The live article and any private working draft will be removed.' }}</p>
+  <form method="post" class="actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="revision" value="{{ (draft or post).revision }}">
+    <button class="button danger" type="submit">{{ 'Discard this draft' if draft else 'Delete this post' }}</button>
+    <a href="{{ url_for('edit_draft', draft_id=draft.id) if draft else url_for('edit', post_id=post.id) }}">Cancel</a>
+  </form>
+{% endblock %}
