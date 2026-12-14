@@ -9,10 +9,11 @@
         <a href="{{ url_for('edit_draft', draft_id=preview.id) }}">← Back to editing</a>
       </div>
     {% else %}
-      <a href="{{ url_for('journal') }}">← Journal</a>
+      <a href="{{ url_for('language_journal', journal_code=post.journal_code) }}">← <bdi lang="{{ post.journal_code }}">{{ journals[post.journal_code].name }}</bdi></a>
     {% endif %}
-    <p class="eyebrow">{{ "Unpublished draft" if preview and not preview.post_id else post.published_at | journal_date }} · {{ 'Video' if post.video_id else 'Writing' }}</p>
-    <h1>{{ post.title }}</h1>
+    <div lang="{{ post.journal_code }}" dir="{{ journals[post.journal_code].direction }}">
+    <p class="eyebrow">{{ "Unpublished draft" if preview and not preview.post_id else post.published_at | journal_date }} · {{ journals[post.journal_code].video_label if post.video_id else journals[post.journal_code].writing_label }}</p>
+    <h1><bdi>{{ post.title }}</bdi></h1>
     {% if series %}<p class="article-series">Series <a href="{{ url_for('series_detail', series_id=series.id) }}">{{ series.name }}</a></p>{% endif %}
     {% if post.cover_id and post.show_cover_in_article and not post.video_id %}
       <figure class="article-image article-cover">
@@ -37,5 +38,6 @@
         {% for topic in topics %}<li><a href="{{ url_for('search', topic=topic.id) }}">{{ topic.name }}</a></li>{% endfor %}
       </ul>
     {% endif %}
+    </div>
   </article>
 {% endblock %}

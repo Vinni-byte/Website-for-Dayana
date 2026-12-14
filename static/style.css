@@ -266,3 +266,11 @@ h1 { margin: 0; font-size: clamp(3rem, 6.8vw, 6rem); line-height: .99; overflow-
 .article-video .video-meta { margin: .55rem 0 0; }
 .article-video .video-description { margin: .9rem 0 0; }
 .editor .cover-controls input[type="checkbox"] { width: auto; margin: 0 .25rem 0 0; }
+
+.site-header nav { flex-wrap: wrap; column-gap: clamp(.85rem, 2.5vw, 1.5rem); row-gap: .35rem; }
+.journal-group > h2 { font-size: clamp(2.1rem, 5vw, 3.25rem); margin-block: 0 1.35rem; }
+.journal-group > section + section { margin-block-start: 2rem; }
+.journal-group .section-heading h3 { font: 1.35rem Georgia, serif; margin-block: 0 .7rem; }
+.journal-destination { grid-column: 1 / -1; display: grid; gap: .35rem; justify-items: start; }
+[dir="rtl"] .visual-writing, .visual-writing[dir="rtl"] { text-align: start; }
+.card .runtime { right: auto; inset-inline-end: .45rem; }

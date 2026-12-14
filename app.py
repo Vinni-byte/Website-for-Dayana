@@ -12,6 +12,7 @@ from flask import (
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from journal_db import connect, migrate
+from journals import JOURNALS
 from studio_auth import init_studio_auth
 from rich_text import render_document
 from studio_editor import register_editor
@@ -31,6 +32,8 @@ def create_app():
         SESSION_COOKIE_SAMESITE="Lax",
         MAX_CONTENT_LENGTH=512 * 1024,
     )
+
+    app.jinja_env.globals["journals"] = JOURNALS
 
     database = Path(app.config["DATABASE"])
     database.parent.mkdir(parents=True, exist_ok=True)
@@ -97,9 +100,12 @@ def create_app():
         hours, minutes = divmod(minutes, 60)
         return f"{hours}:{minutes:02}:{seconds:02}" if hours else f"{minutes}:{seconds:02}"
 
-    def list_posts(media="", query="", category=None, topic=None, limit=None):
+    def list_posts(media="", query="", category=None, topic=None, limit=None, journal_code=None):
         clauses = []
         parameters = []
+        if journal_code:
+            clauses.append("p.journal_code = ?")
+            parameters.append(journal_code)
         if media == "video":
             clauses.append("p.video_id IS NOT NULL")
         elif media == "writing":
@@ -136,17 +142,26 @@ def create_app():
             WHERE c.kind = 'topic' AND EXISTS (SELECT 1 FROM post_topics t WHERE t.topic_id = c.id)
             ORDER BY c.name
         """).fetchall()
-        return render_template("home.html", posts=list_posts(limit=3),
-                               latest_videos=list_posts("video", limit=2), topics=topics,
+        feeds = {
+            code: (list_posts(limit=3, journal_code=code), list_posts("video", limit=2, journal_code=code))
+            for code in JOURNALS
+        }
+        return render_template("home.html", feeds=feeds, topics=topics,
                                has_series=db().execute("SELECT 1 FROM posts WHERE series_id IS NOT NULL LIMIT 1").fetchone())
 
     @app.get("/journal", endpoint="journal")
+    @app.get("/journal/<any(en,sv,ar):journal_code>", endpoint="language_journal")
     @app.get("/videos", endpoint="videos")
     @app.get("/search", endpoint="search")
-    def archive():
+    def archive(journal_code=None):
         is_search = request.endpoint == "search"
-        videos_only = request.endpoint == "videos"
-        heading = "Search" if is_search else "Videos" if videos_only else "Journal"
+        videos_only = request.endpoint == "videos" or (
+            journal_code is not None and request.args.get("format") == "video"
+        )
+        journal = JOURNALS.get(journal_code)
+        heading = (journal["all_videos"] if videos_only else journal["name"]) if journal else (
+            "Search" if is_search else "Videos" if videos_only else "All journals"
+        )
         media = request.args.get("format", "") if is_search else "video" if videos_only else ""
         query = request.args.get("q", "").strip()[:200]
         category = request.args.get("category", type=int)
@@ -154,7 +169,8 @@ def create_app():
         filtered = bool(query or media and is_search or category is not None or topic is not None)
         return render_template(
             "journal.html", heading=heading, videos_only=videos_only, is_search=is_search,
-            posts=list_posts(media, query, category, topic) if filtered or not is_search else [],
+            posts=list_posts(media, query, category, topic, journal_code=journal_code) if filtered or not is_search else [],
+            journal_code=journal_code, journal=journal,
             query=query, media=media, category=category, topic=topic, filtered=filtered,
             categories=collections("category"), topics=collections("topic"),
         )

@@ -15,9 +15,20 @@
     <input type="hidden" name="cover_alt" value="{{ fields.cover_alt }}">
     <input type="hidden" name="cover_caption" value="{{ fields.cover_caption }}">
     <input type="hidden" name="document" value="{{ document }}">
+    <div class="journal-destination">
+      <label for="journal-code">Journal</label>
+      <select id="journal-code" name="journal_code" required>
+        <option value="">Choose a journal</option>
+        {% for code, destination in journals.items() %}
+          <option value="{{ code }}" lang="{{ code }}" dir="{{ destination.direction }}"
+                  {% if fields.journal_code == code %}selected{% endif %}>Journal – {{ destination.name }}</option>
+        {% endfor %}
+      </select>
+      {% if post %}<small>Publishing moves the live entry to the selected journal and keeps its URL.</small>{% endif %}
+    </div>
     <div class="studio-writing">
       <label for="title">Title</label>
-      <input id="title" name="title" value="{{ fields.title }}" maxlength="160" placeholder="Give your entry a title">
+      <input id="title" name="title" data-journal-writing value="{{ fields.title }}" maxlength="160" placeholder="Give your entry a title">
       <div class="editor-label" id="writing-label">Article</div>
       <div class="writing-toolbar" role="group" aria-label="Text formatting" hidden>
         <button type="button" data-command="heading2" aria-pressed="false">Heading</button>
@@ -30,7 +41,7 @@
         <button type="button" data-command="link" aria-pressed="false">Link</button>
         <button type="button" data-media-open="inline">Insert image</button>
       </div>
-      <div data-writing-area></div>
+      <div data-writing-area data-journal-writing></div>
       <p data-editor-fallback role="status">Loading the visual editor… If it doesn’t load, enable JavaScript and reload the page.</p>
       <dialog class="link-dialog" data-link-dialog aria-labelledby="link-heading">
         <h2 id="link-heading">Add or edit a link</h2>
@@ -61,7 +72,7 @@
       <label for="video-url">YouTube video URL <small>(optional)</small></label>
       <input id="video-url" type="url" name="video_url" value="{{ fields.video_url }}" placeholder="https://youtu.be/…">
       <label for="video-description">Video description <small>(optional)</small></label>
-      <textarea id="video-description" name="video_description" rows="3" maxlength="500">{{ fields.video_description }}</textarea>
+      <textarea id="video-description" name="video_description" data-journal-writing rows="3" maxlength="500">{{ fields.video_description }}</textarea>
       <label for="video-duration">Video duration in seconds <small>(optional)</small></label>
       <input id="video-duration" type="number" name="video_duration" value="{{ fields.video_duration }}" min="1" max="999999">
       {% for kind, selected in [('category', category_id), ('series', series_id)] %}
@@ -103,5 +114,6 @@
   </div>
   {% include "_media_picker.html" %}
   <script src="{{ url_for('static', filename='studio-media.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='studio-journal.js') }}" defer></script>
   <script src="{{ url_for('static', filename='studio-editor.bundle.js') }}" defer></script>
 {% endblock %}

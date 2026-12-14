@@ -37,7 +37,14 @@ def migrate(connection):
                 f"UPDATE {table} SET show_cover_in_article = 1"
                 " WHERE cover_id IS NOT NULL AND video_id IS NULL"
             )
-        connection.execute("PRAGMA user_version = 6")
+    if version < 7:
+        for table in ("posts", "post_drafts"):
+            connection.execute(
+                f"ALTER TABLE {table} ADD COLUMN journal_code TEXT NOT NULL DEFAULT 'en'"
+                " CHECK (journal_code IN ('en', 'sv', 'ar'))"
+            )
+        connection.execute("CREATE INDEX posts_journal_recent ON posts(journal_code, id DESC)")
+        connection.execute("PRAGMA user_version = 7")
 
 
 CONTENT_SCHEMA = (
