@@ -64,7 +64,7 @@ class StudioMediaTest(unittest.TestCase):
         page = self.owner.get(url)
         hidden = {name: self.hidden(page, name) for name in ("csrf_token", "draft_id", "version")}
         return self.owner.post(url, data={
-            **hidden, "title": title, "document": '{"type":"doc","content":[{"type":"paragraph"}]}',
+            **hidden, "title": title, "journal_code": "en", "document": '{"type":"doc","content":[{"type":"paragraph"}]}',
             "action": "save", **fields,
         })
 
@@ -167,7 +167,9 @@ class StudioMediaTest(unittest.TestCase):
                 "INSERT INTO posts (title, body, cover_id, video_id) VALUES ('Old video', 'Body', ?, 'dQw4w9WgXcQ')",
                 (asset_id,),
             )
+            connection.execute("DROP INDEX posts_journal_recent")
             for table in ("posts", "post_drafts"):
+                connection.execute(f"ALTER TABLE {table} DROP COLUMN journal_code")
                 connection.execute(f"ALTER TABLE {table} DROP COLUMN show_cover_in_article")
             connection.execute("PRAGMA user_version = 5")
         migrated = create_app().test_client()

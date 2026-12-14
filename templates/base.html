@@ -12,7 +12,10 @@
   <header class="site-header frame">
     <a class="brand" href="{{ url_for('home') }}">Dayana Jadarian<span>.</span></a>
     <nav aria-label="Main navigation">
-      <a href="{{ url_for('journal') }}" {% if request.endpoint in ['journal', 'entry'] %}aria-current="page"{% endif %}>Journal</a>
+      {% for code, destination in journals.items() %}
+        <a href="{{ url_for('language_journal', journal_code=code) }}" lang="{{ code }}" dir="{{ destination.direction }}"
+           {% if journal_code == code or (request.endpoint == 'entry' and post.journal_code == code) %}aria-current="page"{% endif %}>{{ destination.name }}</a>
+      {% endfor %}
       <a href="{{ url_for('videos') }}" {% if request.endpoint == 'videos' %}aria-current="page"{% endif %}>Videos</a>
       <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}aria-current="page"{% endif %}>About</a>
       <a href="{{ url_for('search') }}" {% if request.endpoint == 'search' %}aria-current="page"{% endif %}>Search</a>

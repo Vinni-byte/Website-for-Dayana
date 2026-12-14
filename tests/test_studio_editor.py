@@ -62,7 +62,7 @@ class StudioEditorTest(unittest.TestCase):
     def submit(self, url, page=None, **fields):
         page = page if page is not None else self.owner.get(url)
         hidden = {name: self.hidden(page, name) for name in ("csrf_token", "draft_id", "version")}
-        return self.owner.post(url, data={**hidden, "title": "New title", "document": doc("Private writing"), **fields})
+        return self.owner.post(url, data={**hidden, "journal_code": "en", "title": "New title", "document": doc("Private writing"), **fields})
 
     def remove(self, url):
         confirmation = self.owner.get(url)
@@ -96,10 +96,50 @@ class StudioEditorTest(unittest.TestCase):
         self.assertIn(b"Changed", self.public.get("/series/3").data)
         self.assertIn(b"Changed", self.public.get("/search?q=Private").data)
         with sqlite3.connect(self.database) as connection:
-            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 6)
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 7)
             self.assertEqual(connection.execute("SELECT id, published_at FROM posts").fetchone(), (9, "2020-03-01 05:00:00"))
             self.assertEqual(connection.execute("SELECT password_hash FROM studio_account").fetchone(), (self.password_hash,))
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM post_drafts").fetchone(), (0,))
+
+    def test_journal_feeds_assignment_and_draft_reassignment(self):
+        for code in ("en", "sv", "ar"):
+            self.assertEqual(self.public.get(f"/journal/{code}").status_code, 200)
+        self.assertIn(b"Original post", self.public.get("/journal/en").data)
+        self.assertNotIn(b"Original post", self.public.get("/journal/sv").data)
+        self.assertIn("لا توجد فيديوهات منشورة بعد.".encode(), self.public.get("/").data)
+        self.assertEqual(self.submit("/studio/new", action="save", journal_code="").status_code, 422)
+        self.assertEqual(self.submit("/studio/new", action="publish", journal_code="xx").status_code, 422)
+
+        arabic = self.submit("/studio/new", action="publish", journal_code="ar", title="حكاية عربية",
+                             video_url="https://youtu.be/dQw4w9WgXcQ")
+        self.assertEqual(arabic.status_code, 303)
+        title = "حكاية عربية".encode()
+        self.assertIn(title, self.public.get("/journal/ar?format=video").data)
+        self.assertIn(title, self.public.get("/videos").data)
+        self.assertIn(title, self.public.get("/search?q=حكاية").data)
+        self.assertNotIn(title, self.public.get("/journal/sv").data)
+        self.assertNotIn(title, self.public.get("/journal/en").data)
+        self.assertIn(b'lang="ar" dir="rtl"', self.public.get("/journal/10").data)
+
+        home_before = self.public.get("/").data
+        preview = self.submit("/studio/9/edit", action="preview", journal_code="sv", title="Svensk text")
+        self.assertEqual(preview.status_code, 303)
+        self.assertIn(b'lang="sv" dir="ltr"', self.owner.get(preview.location).data)
+        self.assertEqual(self.public.get(preview.location).status_code, 302)
+        self.assertEqual(self.public.get("/").data, home_before)
+        self.assertIn(b"Svensk text", self.owner.get("/studio/content/drafts?journal=sv").data)
+        self.assertNotIn(b"Svensk text", self.owner.get("/studio/content/drafts?journal=en").data)
+        move = self.submit("/studio/9/edit", action="publish", journal_code="sv", title="Svensk text")
+        self.assertEqual(move.status_code, 303)
+        self.assertIn(b"Svensk text", self.public.get("/journal/9").data)
+        self.assertIn(b"Svensk text", self.public.get("/journal/sv").data)
+        self.assertIn(b"Svensk text", self.public.get("/journal").data)
+        self.assertNotIn(b"Svensk text", self.public.get("/journal/en").data)
+        home_after = self.public.get("/").data
+        arabic_group = re.compile(rb'id="journal-ar".*?</section>\s*</section>', re.S)
+        self.assertEqual(arabic_group.search(home_before).group(), arabic_group.search(home_after).group())
+        self.assertIn(b"Svensk text", self.owner.get("/studio/content/journal?journal=sv").data)
+        self.assertNotIn(b"Svensk text", self.owner.get("/studio/content/journal?journal=ar").data)
 
     def test_video_draft_publish_and_confirm_delete(self):
         self.assertIn(b"no drafts yet", self.owner.get("/studio/content/drafts").data)

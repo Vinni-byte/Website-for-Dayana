@@ -6,26 +6,32 @@
       <p class="eyebrow">A personal journal</p>
       <h1 id="home-title">Inside the mind of <em>Dayana Jadarian.</em></h1>
       <p class="intro">A place for the thoughts, stories, and moments Dayana wants to share, in writing and on video.</p>
-      <a class="button" href="{{ url_for('journal') }}">Explore the journal <span aria-hidden="true">↗</span></a>
+      <a class="button" href="#journal-en">Explore the journals <span aria-hidden="true">↗</span></a>
     </div>
     <div class="hero-art" aria-hidden="true">
       <i></i><i></i><i></i><i></i><i></i><i></i>
     </div>
   </section>
-  <section class="section" aria-labelledby="latest-title">
-    <div class="section-heading">
-      <h2 id="latest-title">Latest entries</h2>
-      <a href="{{ url_for('journal') }}">View journal <span aria-hidden="true">↗</span></a>
-    </div>
-    {{ post_cards(posts, "Dayana’s first entry will appear here.") }}
-  </section>
-  <section class="section" aria-labelledby="latest-videos">
-    <div class="section-heading">
-      <h2 id="latest-videos">Latest videos</h2>
-      <a href="{{ url_for('videos') }}">All videos <span aria-hidden="true">↗</span></a>
-    </div>
-    {{ post_cards(latest_videos, "Dayana’s first video will appear here.", videos=true) }}
-  </section>
+  {% for code, journal in journals.items() %}
+    <section class="section journal-group" id="journal-{{ code }}" aria-labelledby="journal-title-{{ code }}"
+             lang="{{ code }}" dir="{{ journal.direction }}">
+      <h2 id="journal-title-{{ code }}">{{ journal.name }}</h2>
+      <section aria-labelledby="latest-entries-{{ code }}">
+        <div class="section-heading">
+          <h3 id="latest-entries-{{ code }}">{{ journal.entries }}</h3>
+          <a href="{{ url_for('language_journal', journal_code=code) }}">{{ journal.all_entries }}</a>
+        </div>
+        {{ post_cards(feeds[code][0], journal.empty_entries) }}
+      </section>
+      <section aria-labelledby="latest-videos-{{ code }}">
+        <div class="section-heading">
+          <h3 id="latest-videos-{{ code }}">{{ journal.videos }}</h3>
+          <a href="{{ url_for('language_journal', journal_code=code, format='video') }}">{{ journal.all_videos }}</a>
+        </div>
+        {{ post_cards(feeds[code][1], journal.empty_videos, videos=true) }}
+      </section>
+    </section>
+  {% endfor %}
   {% if topics %}
     <section class="section topic-section" aria-labelledby="explore-title">
       <div class="section-heading"><h2 id="explore-title">Explore by topic</h2></div>

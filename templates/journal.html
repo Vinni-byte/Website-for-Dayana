@@ -3,8 +3,9 @@
 {% block title %}{{ heading }} · Dayana Jadarian{% endblock %}
 {% block content %}
   <section class="section archive">
-    <h1>{{ heading }}</h1>
+    <h1 {% if journal %}lang="{{ journal_code }}" dir="{{ journal.direction }}"{% endif %}>{{ heading }}</h1>
     <form method="get" class="filters" role="search">
+      {% if journal and videos_only %}<input type="hidden" name="format" value="video">{% endif %}
       <label>Keywords <input name="q" value="{{ query }}" type="search" maxlength="200"></label>
       {% if is_search %}
         <label>Format
@@ -29,12 +30,14 @@
       {% endfor %}
       <button class="button" type="submit">Search</button>
     </form>
+    <div {% if journal %}lang="{{ journal_code }}" dir="{{ journal.direction }}"{% endif %}>
     {% if is_search and not filtered %}
       <p class="empty">Search Dayana’s writing and videos by keyword, or choose a filter.</p>
     {% elif videos_only or media == 'video' %}
-      {{ post_cards(posts, "No matching videos." if filtered else "Dayana’s first video will appear here.", videos=true, show_dates=true) }}
+      {{ post_cards(posts, (journal.no_videos if filtered else journal.empty_videos) if journal else ("No matching videos." if filtered else "Dayana’s first video will appear here."), videos=true, show_dates=true) }}
     {% else %}
-      {{ post_cards(posts, "No matching entries." if filtered else "Dayana’s first entry will appear here.", show_dates=true) }}
+      {{ post_cards(posts, (journal.no_entries if filtered else journal.empty_entries) if journal else ("No matching entries." if filtered else "Dayana’s first entry will appear here."), show_dates=true) }}
     {% endif %}
+    </div>
   </section>
 {% endblock %}

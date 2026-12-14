@@ -7,13 +7,14 @@ from datetime import datetime, timezone
 
 from flask import abort, flash, redirect, render_template, request, url_for
 
+from journals import JOURNALS
 from rich_text import clean_media, from_plain, media_ids, parse_document, render_document
 
 
 COLUMNS = (
     "title", "body", "rich_body", "video_id", "video_description", "video_duration",
     "category_id", "series_id", "series_order", "cover_id", "cover_alt", "cover_caption",
-    "show_cover_in_article",
+    "show_cover_in_article", "journal_code",
 )
 PLACEHOLDERS = ", ".join("?" for _ in COLUMNS)
 ASSIGNMENTS = ", ".join(f"{name} = ?" for name in COLUMNS)
@@ -31,6 +32,12 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
             FROM posts p LEFT JOIN post_drafts d ON p.id = d.post_id ORDER BY p.id DESC
         """).fetchall()
         drafts = connection.execute("SELECT * FROM post_drafts ORDER BY updated_at DESC, id").fetchall()
+        selected_journal = request.args.get("journal", "")
+        if selected_journal not in JOURNALS:
+            selected_journal = ""
+        if selected_journal:
+            posts = [post for post in posts if post["journal_code"] == selected_journal]
+            drafts = [draft for draft in drafts if draft["journal_code"] == selected_journal]
         recent = sorted(
             [(row["activity_at"], False, row) for row in posts]
             + [(row["updated_at"], True, row) for row in drafts],
@@ -38,7 +45,8 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
             reverse=True,
         )[:6] if view == "overview" else []
         return render_template("studio_dashboard.html", view=view, posts=posts, drafts=drafts,
-                               video_count=sum(bool(post["video_id"]) for post in posts), recent=recent)
+                               video_count=sum(bool(post["video_id"]) for post in posts), recent=recent,
+                               selected_journal=selected_journal)
 
     def draft_for(post_id):
         return db().execute("SELECT * FROM post_drafts WHERE post_id = ?", (post_id,)).fetchone()
@@ -79,6 +87,7 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
         )
         groups = {kind: collections(kind) for kind in ("category", "topic", "series")}
         fields = {
+            "journal_code": source["journal_code"] if source else "",
             "title": source["title"] if source else "",
             "cover_id": (source["cover_id"] or "") if source else "",
             "cover_alt": source["cover_alt"] if source else "",
@@ -213,6 +222,8 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
         return render_template("studio_delete.html", post=None, draft=draft)
 
     def validated_values(fields, document, category_id, series_id, topic_ids, groups, publishing, kind):
+        if fields["journal_code"] not in JOURNALS:
+            raise ValueError("Choose a journal before saving, previewing, or publishing.")
         video_id = youtube_id(fields["video_url"])
         duration = fields["video_duration"]
         order = fields["series_order"]
@@ -245,6 +256,7 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
             int(duration) if duration and (video_id or not publishing) else None,
             category_id, series_id, int(order) if series_id and order else None,
             cover["mediaId"], cover["alt"], cover["caption"], int(fields["show_cover_in_article"] == "1"),
+            fields["journal_code"],
         ), images
 
 
