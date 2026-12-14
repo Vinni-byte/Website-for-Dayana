@@ -7,8 +7,10 @@
   <title>{% block title %}Dayana Jadarian{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+{% set public_page = not (request.path == '/studio' or request.path.startswith('/studio/')) %}
+<body{% if public_page %} class="public-site"{% endif %}>
   <a class="skip" href="#content">Skip to content</a>
+  {% if public_page %}<div class="public-frame">{% endif %}
   <header class="site-header frame">
     <a class="brand" href="{{ url_for('home') }}">Dayana Jadarian<span>.</span></a>
     <nav aria-label="Main navigation">
@@ -31,5 +33,6 @@
       <a href="{{ url_for('studio') }}">Studio</a>
     </nav>
   </footer>
+  {% if public_page %}</div>{% endif %}
 </body>
 </html>
