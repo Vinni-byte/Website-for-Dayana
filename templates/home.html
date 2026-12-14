@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_posts.html" import post_cards %}
 {% block content %}
+  <div class="editorial-home">
   <section class="hero" aria-labelledby="home-title">
     <div class="hero-copy">
       <p class="eyebrow">A personal journal</p>
@@ -45,4 +46,5 @@
   {% if has_series %}
     <p class="section"><a href="{{ url_for('series_index') }}">Browse series <span aria-hidden="true">↗</span></a></p>
   {% endif %}
+  </div>
 {% endblock %}
