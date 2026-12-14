@@ -1,23 +1,4 @@
-{% macro post_list(posts, empty_message) %}
-  {% if posts %}
-    <ul class="post-list">
-      {% for post in posts %}
-        <li>
-          <a class="post-link" href="{{ url_for('entry', post_id=post.id) }}">
-            <span class="eyebrow">{{ 'Video' if post.video_id else 'Writing' }}</span>
-            <span class="post-title">{{ post.title }}</span>
-            <span class="post-date">{{ post.published_at | journal_date }}</span>
-            <span class="arrow" aria-hidden="true">↗</span>
-          </a>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="empty">{{ empty_message }}</p>
-  {% endif %}
-{% endmacro %}
-
-{% macro post_cards(posts, empty_message, videos=false) %}
+{% macro post_cards(posts, empty_message, videos=false, show_dates=false) %}
   {% if posts %}
     <ul class="cards {{ 'video-cards' if videos }}">
       {% for post in posts %}
@@ -26,18 +7,19 @@
             <span class="card-art">
               {% if post.cover_id %}
                 <img class="cover-card-image" src="{{ url_for('public_media', asset_id=post.cover_id, variant='thumb') }}" alt="{{ post.cover_alt }}" loading="lazy">
-              {% elif videos %}
+              {% elif post.video_id %}
                 <img src="https://i.ytimg.com/vi/{{ post.video_id }}/hqdefault.jpg" alt="" loading="lazy"
                      referrerpolicy="no-referrer" width="480" height="360"
                      onerror="this.hidden = true">
               {% endif %}
-              {% if videos %}
+              {% if post.video_id %}
                 <span class="play" aria-hidden="true">▶</span>
                 {% if post.video_duration %}<span class="runtime">{{ post.video_duration | duration }}</span>{% endif %}
               {% endif %}
             </span>
-            {% if post.category %}<span class="eyebrow">{{ post.category }}</span>{% endif %}
+            <span class="eyebrow">{{ post.category or ('Video' if post.video_id else 'Journal') }}</span>
             <span class="post-title">{{ post.title }}</span>
+            {% if show_dates %}<span class="post-date">{{ post.published_at | journal_date }}</span>{% endif %}
           </a>
           {% if videos and post.video_description %}<p>{{ post.video_description }}</p>{% endif %}
         </li>

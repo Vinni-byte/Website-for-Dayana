@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% from "_posts.html" import post_list %}
+{% from "_posts.html" import post_cards %}
 {% block title %}{{ name or 'Series' }} · Dayana Jadarian{% endblock %}
 {% block content %}
   <section class="section archive">
     {% if name %}
       <a href="{{ url_for('series_index') }}">← All series</a>
       <h1>{{ name }}</h1>
-      {{ post_list(posts, "No entries yet.") }}
+      {{ post_cards(posts, "No entries yet.", show_dates=true) }}
     {% else %}
       <h1>Series</h1>
       {% if series %}

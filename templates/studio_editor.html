@@ -54,7 +54,9 @@
         </div>
         <button type="button" class="button secondary" data-media-open="cover">Choose cover</button>
         <button type="button" class="link-button" data-cover-remove {% if not fields.cover_id %}hidden{% endif %}>Remove cover</button>
-        <small>Card preview above. Use Preview to see the full article.</small>
+        <label><input type="checkbox" name="show_cover_in_article" value="1"
+                           {% if fields.show_cover_in_article == '1' %}checked{% endif %}> Show cover in written article</label>
+        <small>The crop above matches the cards. Video articles lead with the player. Use Preview to check the article layout.</small>
       </div>
       <label for="video-url">YouTube video URL <small>(optional)</small></label>
       <input id="video-url" type="url" name="video_url" value="{{ fields.video_url }}" placeholder="https://youtu.be/…">

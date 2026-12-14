@@ -129,6 +129,51 @@ class StudioMediaTest(unittest.TestCase):
         self.assertTrue(self.delete(asset_id).location.endswith("/studio/media"))
         self.assertFalse(list(self.media.iterdir()))
 
+    def test_cover_visibility_and_archive_cards(self):
+        image = self.upload()
+        self.assertEqual(image.status_code, 201)
+        asset_id = image.json["id"]
+        thumb = f"/media/{asset_id}/thumb".encode()
+        with sqlite3.connect(os.environ["DAYANA_DATABASE"]) as connection:
+            connection.execute("INSERT INTO collections (id, kind, name) VALUES (1, 'series', 'Stories')")
+        article = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Story body"}]}]}'
+        fields = {"cover_id": asset_id, "series_id": 1, "document": article}
+        written = self.submit("/studio/new", action="publish", title="Written story", **fields)
+        self.assertEqual(written.status_code, 303)
+        self.assertNotIn(b"article-cover", self.public.get("/journal/1").data)
+        for page in ("/", "/journal", "/search?q=Written", "/series/1"):
+            self.assertIn(thumb, self.public.get(page).data)
+        preview = self.submit(written.location, action="preview", show_cover_in_article="1", **fields)
+        self.assertEqual(preview.status_code, 303)
+        self.assertIn(b"article-cover", self.owner.get(preview.location).data)
+        self.assertNotIn(b"article-cover", self.public.get("/journal/1").data)
+        self.assertEqual(self.submit(written.location, action="publish", show_cover_in_article="1", **fields).status_code, 303)
+        self.assertIn(b"article-cover", self.public.get("/journal/1").data)
+        video = self.submit("/studio/new?kind=video", action="publish", video_url="https://youtu.be/dQw4w9WgXcQ",
+                            show_cover_in_article="1", **fields)
+        self.assertEqual(video.status_code, 303)
+        public = self.public.get("/journal/2").data
+        self.assertIn(b"<iframe", public)
+        self.assertNotIn(b"article-cover", public)
+        self.assertIn(thumb, self.public.get("/videos").data)
+
+    def test_migration_preserves_existing_written_cover(self):
+        image = self.upload()
+        self.assertEqual(image.status_code, 201)
+        asset_id = image.json["id"]
+        with sqlite3.connect(os.environ["DAYANA_DATABASE"]) as connection:
+            connection.execute("INSERT INTO posts (title, body, cover_id) VALUES ('Old writing', 'Body', ?)", (asset_id,))
+            connection.execute(
+                "INSERT INTO posts (title, body, cover_id, video_id) VALUES ('Old video', 'Body', ?, 'dQw4w9WgXcQ')",
+                (asset_id,),
+            )
+            for table in ("posts", "post_drafts"):
+                connection.execute(f"ALTER TABLE {table} DROP COLUMN show_cover_in_article")
+            connection.execute("PRAGMA user_version = 5")
+        migrated = create_app().test_client()
+        self.assertIn(b"article-cover", migrated.get("/journal/1").data)
+        self.assertNotIn(b"article-cover", migrated.get("/journal/2").data)
+
     def test_validation_storage_failure_and_reconciliation(self):
         self.assertEqual(self.upload(io.BytesIO(b"<svg/>")).status_code, 422)
         self.assertEqual(self.public.post("/studio/media/upload").status_code, 400)
@@ -160,7 +205,7 @@ class StudioMediaTest(unittest.TestCase):
         shutil.copytree(self.media, destination / self.media.name)
         with patch.dict(os.environ, {"DAYANA_DATABASE": str(target_db), "DAYANA_MEDIA_ROOT": str(destination)}):
             restored = create_app().test_client()
-            self.assertIn(asset_id.encode(), restored.get("/journal/1").data)
+            self.assertIn(asset_id.encode(), restored.get("/journal").data)
             response = restored.get(f"/media/{asset_id}/web")
             self.assertEqual(response.status_code, 200)
             response.close()

@@ -27,7 +27,17 @@ def migrate(connection):
     if version < 5:
         for statement in MEDIA_SCHEMA:
             connection.execute(statement)
-        connection.execute("PRAGMA user_version = 5")
+    if version < 6:
+        for table in ("posts", "post_drafts"):
+            connection.execute(
+                f"ALTER TABLE {table} ADD COLUMN show_cover_in_article INTEGER NOT NULL DEFAULT 0"
+                " CHECK (show_cover_in_article IN (0, 1))"
+            )
+            connection.execute(
+                f"UPDATE {table} SET show_cover_in_article = 1"
+                " WHERE cover_id IS NOT NULL AND video_id IS NULL"
+            )
+        connection.execute("PRAGMA user_version = 6")
 
 
 CONTENT_SCHEMA = (
