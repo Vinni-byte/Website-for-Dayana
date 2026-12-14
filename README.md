@@ -127,3 +127,9 @@ By default, the media root is a `<database-stem>-media` folder next to the SQLit
 ## Organize entries by journal
 
 Choose **English**, **Svenska**, or **العربية** in the Studio editor before saving a draft, previewing, or publishing. Each journal has its own homepage feed, while the combined archive, Videos, and Search still show published entries across journals. The migration assigns existing entries and drafts to English. To move one, edit its journal and publish the change. Draft saves leave the live journal assignment in place, and the article URL and original publication date stay the same.
+
+## Update the homepage portrait and statement
+
+Replace `static/author-portrait.webp` with Dayana’s approved photo, then update the alt text and dimensions in `templates/_author_portrait.html` and remove the temporary caption. The portrait uses a responsive crop in the homepage layout.
+
+Once Dayana approves her wording, replace the sample statement in `templates/home.html` and remove its sample label. The current text is an editorial placeholder.
