@@ -1,3 +1,4 @@
+{% set public_page = not (request.path == '/studio' or request.path.startswith('/studio/')) %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -5,14 +6,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Dayana Jadarian’s personal journal of writing and videos.">
   <title>{% block title %}Dayana Jadarian{% endblock %}</title>
+  {% if public_page %}<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-{% set public_page = not (request.path == '/studio' or request.path.startswith('/studio/')) %}
 <body{% if public_page %} class="public-site"{% endif %}>
   <a class="skip" href="#content">Skip to content</a>
   {% if public_page %}<div class="public-frame">{% endif %}
   <header class="site-header frame">
-    <a class="brand" href="{{ url_for('home') }}">Dayana Jadarian<span>.</span></a>
+    <a class="brand" href="{{ url_for('home') }}">
+      {% if public_page %}
+        <span class="monogram" aria-hidden="true">D</span>
+        <span class="brand-name">Dayana Jadarian</span>
+      {% else %}Dayana Jadarian<span>.</span>{% endif %}
+    </a>
     <nav aria-label="Main navigation">
       {% for code, destination in journals.items() %}
         <a href="{{ url_for('language_journal', journal_code=code) }}" lang="{{ code }}" dir="{{ destination.direction }}"
@@ -26,13 +32,17 @@
   <main class="frame" id="content">
     {% block content %}{% endblock %}
   </main>
-  <footer class="site-footer frame">
-    <a class="brand" href="{{ url_for('home') }}">Dayana Jadarian<span>.</span></a>
-    <nav aria-label="Footer navigation">
-      <a href="{{ url_for('contact') }}">Contact</a>
-      <a href="{{ url_for('studio') }}">Studio</a>
-    </nav>
-  </footer>
+  {% if public_page %}
+    {% include "_public_footer.html" %}
+  {% else %}
+    <footer class="site-footer frame">
+      <a class="brand" href="{{ url_for('home') }}">Dayana Jadarian<span>.</span></a>
+      <nav aria-label="Footer navigation">
+        <a href="{{ url_for('contact') }}">Contact</a>
+        <a href="{{ url_for('studio') }}">Studio</a>
+      </nav>
+    </footer>
+  {% endif %}
   {% if public_page %}</div>{% endif %}
 </body>
 </html>

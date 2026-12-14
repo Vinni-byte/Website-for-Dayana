@@ -4,17 +4,24 @@
   <div class="editorial-home">
   <section class="hero" aria-labelledby="home-title">
     <div class="hero-copy">
-      <p class="eyebrow">A personal journal</p>
       <h1 id="home-title">Inside the mind of <em>Dayana Jadarian.</em></h1>
-      <p class="intro">A place for the thoughts, stories, and moments Dayana wants to share, in writing and on video.</p>
-      <a class="button" href="#journal-en">Explore the journals <span aria-hidden="true">↗</span></a>
+      <p class="intro">Thoughts, stories, and moments in writing and on video.</p>
+      <a class="hero-journals-link" href="#journal-index">Explore the journals</a>
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <i></i><i></i><i></i><i></i><i></i><i></i>
-    </div>
+    {% include "_author_portrait.html" %}
   </section>
+  <div class="author-statement" data-scroll-entrance>
+    {# Replace the sample text and remove the note after author approval. #}
+    <blockquote>Some thoughts are meant to be shared.</blockquote>
+    <p>Sample statement</p>
+  </div>
+  <nav class="journal-index" id="journal-index" aria-label="Explore the journals">
+    {% for code, journal in journals.items() %}
+      <a href="#journal-{{ code }}" lang="{{ code }}" dir="{{ journal.direction }}">{{ journal.name }}</a>
+    {% endfor %}
+  </nav>
   {% for code, journal in journals.items() %}
-    <section class="section journal-group" id="journal-{{ code }}" aria-labelledby="journal-title-{{ code }}"
+    <section class="section journal-group" data-scroll-entrance id="journal-{{ code }}" aria-labelledby="journal-title-{{ code }}"
              lang="{{ code }}" dir="{{ journal.direction }}">
       <h2 id="journal-title-{{ code }}">{{ journal.name }}</h2>
       <section aria-labelledby="latest-entries-{{ code }}">
@@ -47,4 +54,5 @@
     <p class="section"><a href="{{ url_for('series_index') }}">Browse series <span aria-hidden="true">↗</span></a></p>
   {% endif %}
   </div>
+  <script src="{{ url_for('static', filename='public-entrance.js') }}" defer></script>
 {% endblock %}
