@@ -175,7 +175,9 @@ def create_app():
     @app.get("/series/<int:series_id>")
     def series_detail(series_id):
         posts = db().execute("""
-            SELECT p.*, c.name AS series_name FROM posts p JOIN collections c ON c.id = p.series_id
+            SELECT p.*, c.name AS series_name, category.name AS category
+            FROM posts p JOIN collections c ON c.id = p.series_id
+            LEFT JOIN collections category ON category.id = p.category_id
             WHERE c.id = ? AND c.kind = 'series'
             ORDER BY p.series_order IS NULL, p.series_order, p.id
         """, (series_id,)).fetchall()

@@ -13,6 +13,7 @@ from rich_text import clean_media, from_plain, media_ids, parse_document, render
 COLUMNS = (
     "title", "body", "rich_body", "video_id", "video_description", "video_duration",
     "category_id", "series_id", "series_order", "cover_id", "cover_alt", "cover_caption",
+    "show_cover_in_article",
 )
 PLACEHOLDERS = ", ".join("?" for _ in COLUMNS)
 ASSIGNMENTS = ", ".join(f"{name} = ?" for name in COLUMNS)
@@ -82,6 +83,7 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
             "cover_id": (source["cover_id"] or "") if source else "",
             "cover_alt": source["cover_alt"] if source else "",
             "cover_caption": source["cover_caption"] if source else "",
+            "show_cover_in_article": "1" if source and source["show_cover_in_article"] else "",
             "video_url": f"https://youtu.be/{source['video_id']}" if source and source["video_id"] else "",
             "video_description": (source["video_description"] or "") if source else "",
             "video_duration": str(source["video_duration"] or "") if source else "",
@@ -242,7 +244,7 @@ def register_editor(app, db, owner_only, get_post, collections, post_topics, you
             video_id, (fields["video_description"] or None) if video_id or not publishing else None,
             int(duration) if duration and (video_id or not publishing) else None,
             category_id, series_id, int(order) if series_id and order else None,
-            cover["mediaId"], cover["alt"], cover["caption"],
+            cover["mediaId"], cover["alt"], cover["caption"], int(fields["show_cover_in_article"] == "1"),
         ), images
 
 
