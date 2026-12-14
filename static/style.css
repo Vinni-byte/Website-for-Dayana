@@ -303,7 +303,13 @@ h1 { margin: 0; font-size: clamp(3rem, 6.8vw, 6rem); line-height: .99; overflow-
 .editorial-home .journal-group .section-heading h3 { font-size: 1.2rem; }
 .editorial-home .journal-group .section-heading a { color: var(--accent); }
 .editorial-home .journal-group > section + section { margin-block-start: 1.4rem; }
-.editorial-home .cards, .journal-archive .cards { gap: clamp(.85rem, 2vw, 1.35rem); }
+.editorial-home .cards { gap: .65rem; }
+.editorial-home .card-art, .editorial-home .card-link { border-radius: 0; }
+.editorial-home .cards:not(.video-cards) .card-art { aspect-ratio: 4 / 3; }
+.journal-archive .cards { gap: clamp(.85rem, 2vw, 1.35rem); }
+@media (min-width: 541px) {
+  .editorial-home .video-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .public-frame .empty {
   border: 1px solid var(--line);
   border-radius: .35rem;
