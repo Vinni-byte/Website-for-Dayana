@@ -17,27 +17,33 @@
   </div>
   <nav class="journal-index" id="journal-index" aria-label="Explore the journals">
     {% for code, journal in journals.items() %}
+      {% if not loop.first %}<span aria-hidden="true">·</span>{% endif %}
       <a href="#journal-{{ code }}" lang="{{ code }}" dir="{{ journal.direction }}">{{ journal.name }}</a>
     {% endfor %}
   </nav>
   {% for code, journal in journals.items() %}
-    <section class="section journal-group" data-scroll-entrance id="journal-{{ code }}" aria-labelledby="journal-title-{{ code }}"
+    <section class="journal-group" data-scroll-entrance id="journal-{{ code }}" aria-labelledby="journal-title-{{ code }}"
              lang="{{ code }}" dir="{{ journal.direction }}">
-      <h2 id="journal-title-{{ code }}">{{ journal.name }}</h2>
+      <header class="journal-edition-title">
+        <h2 id="journal-title-{{ code }}">{{ journal.name }}</h2>
+        <p>{{ journal.description }}</p>
+      </header>
+      <div class="journal-edition{% if feeds[code][0] and feeds[code][1] %} journal-edition-populated{% endif %}">
       <section aria-labelledby="latest-entries-{{ code }}">
         <div class="section-heading">
           <h3 id="latest-entries-{{ code }}">{{ journal.entries }}</h3>
           <a href="{{ url_for('language_journal', journal_code=code) }}">{{ journal.all_entries }}</a>
         </div>
-        {{ post_cards(feeds[code][0], journal.empty_entries) }}
+        {{ post_cards(feeds[code][0], journal.empty_entries, excerpts=true) }}
       </section>
       <section aria-labelledby="latest-videos-{{ code }}">
         <div class="section-heading">
           <h3 id="latest-videos-{{ code }}">{{ journal.videos }}</h3>
           <a href="{{ url_for('language_journal', journal_code=code, format='video') }}">{{ journal.all_videos }}</a>
         </div>
-        {{ post_cards(feeds[code][1], journal.empty_videos, videos=true) }}
+        {{ post_cards(feeds[code][1], journal.empty_videos, videos=true, excerpts=true) }}
       </section>
+      </div>
     </section>
   {% endfor %}
   {% if topics %}

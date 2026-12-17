@@ -1,5 +1,9 @@
 JOURNALS = {
     "en": {
+        "description": "Dayana’s writing and videos in English.",
+        "formats": ('All posts', 'Written articles', 'Videos'),
+        "filter_label": "Filter by post type", "empty_writing": "There are no published written articles yet.",
+        "search": "Search", "clear": "Clear filters",
         "name": "English", "direction": "ltr",
         "entries": "Latest entries", "videos": "Latest videos",
         "all_entries": "View journal", "all_videos": "All videos",
@@ -9,6 +13,10 @@ JOURNALS = {
         "writing_label": "Journal", "video_label": "Video",
     },
     "sv": {
+        "description": "Dayanas texter och videor på svenska.",
+        "formats": ('Alla inlägg', 'Artiklar', 'Videor'),
+        "filter_label": "Filtrera efter innehållstyp", "empty_writing": "Det finns inga publicerade artiklar ännu.",
+        "search": "Sök", "clear": "Rensa filter",
         "name": "Svenska", "direction": "ltr",
         "entries": "Senaste inläggen", "videos": "Senaste videorna",
         "all_entries": "Visa journalen", "all_videos": "Alla videor",
@@ -18,6 +26,10 @@ JOURNALS = {
         "writing_label": "Journal", "video_label": "Video",
     },
     "ar": {
+        "description": "كتابات دايانا وفيديوهاتها باللغة العربية.",
+        "formats": ('كل المنشورات', 'المقالات', 'الفيديوهات'),
+        "filter_label": "التصفية حسب نوع المحتوى", "empty_writing": "لا توجد مقالات مكتوبة منشورة بعد.",
+        "search": "بحث", "clear": "مسح عوامل التصفية",
         "name": "العربية", "direction": "rtl",
         "entries": "أحدث المقالات", "videos": "أحدث الفيديوهات",
         "all_entries": "عرض المقالات", "all_videos": "جميع الفيديوهات",

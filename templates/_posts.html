@@ -1,4 +1,4 @@
-{% macro post_cards(posts, empty_message, videos=false, show_dates=false) %}
+{% macro post_cards(posts, empty_message, videos=false, show_dates=false, excerpts=false) %}
   {% if posts %}
     <ul class="cards {{ 'video-cards' if videos }}">
       {% for post in posts %}
@@ -22,7 +22,12 @@
             <span class="post-title"><bdi>{{ post.title }}</bdi></span>
             {% if show_dates %}<span class="post-date">{{ post.published_at | journal_date }}</span>{% endif %}
           </a>
-          {% if videos and post.video_description %}<p>{{ post.video_description }}</p>{% endif %}
+          {% if excerpts %}
+            {% set excerpt = (post.video_description or post.body or '') | trim %}
+            {% if excerpt %}<p class="card-excerpt"><bdi>{{ excerpt | truncate(125, true, '…', 0) }}</bdi></p>{% endif %}
+          {% elif videos and post.video_description %}
+            <p>{{ post.video_description }}</p>
+          {% endif %}
         </li>
       {% endfor %}
     </ul>

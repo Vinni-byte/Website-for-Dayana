@@ -155,14 +155,16 @@ def create_app():
     @app.get("/search", endpoint="search")
     def archive(journal_code=None):
         is_search = request.endpoint == "search"
-        videos_only = request.endpoint == "videos" or (
-            journal_code is not None and request.args.get("format") == "video"
-        )
         journal = JOURNALS.get(journal_code)
-        heading = (journal["all_videos"] if videos_only else journal["name"]) if journal else (
+        media = request.args.get("format", "") if is_search or journal else ""
+        if media not in {"writing", "video"}:
+            media = ""
+        if request.endpoint == "videos":
+            media = "video"
+        videos_only = media == "video"
+        heading = journal["name"] if journal else (
             "Search" if is_search else "Videos" if videos_only else "All journals"
         )
-        media = request.args.get("format", "") if is_search else "video" if videos_only else ""
         query = request.args.get("q", "").strip()[:200]
         category = request.args.get("category", type=int)
         topic = request.args.get("topic", type=int)
