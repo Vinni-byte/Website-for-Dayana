@@ -526,3 +526,61 @@ h1 { margin: 0; font-size: clamp(3rem, 6.8vw, 6rem); line-height: .99; overflow-
   }
   .editorial-home .journal-edition-populated .video-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.search-with-history { position: relative; min-width: 0; }
+.search-history-panel {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  top: calc(100% + .35rem);
+  border: 1px solid var(--mauve);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 .45rem 1rem #30232e14;
+}
+.search-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .15rem .8rem;
+  padding-inline: .8rem;
+  border-block-end: 1px solid var(--line);
+}
+.search-history-header h2 { margin: 0; font-size: 1.15rem; letter-spacing: 0; }
+.search-history-header button { color: var(--accent); min-height: 44px; }
+.search-history-panel ul { list-style: none; margin: 0; padding: 0; }
+.search-history-panel li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; }
+.search-history-panel li + li { border-block-start: 1px solid var(--line); }
+.search-history-panel :is(.history-term, .history-remove) {
+  min-height: 44px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.history-term { display: flex; align-items: center; gap: .75rem; text-align: start; padding: .55rem .8rem; }
+.history-term bdi { overflow-wrap: anywhere; min-width: 0; }
+.search-history-panel .history-remove { color: var(--accent); font-size: 1.3rem; }
+.search-history-panel button:is(:hover, :focus-visible) { background: var(--rose); }
+.search-history-panel button:focus-visible { outline-offset: -3px; }
+.history-clock {
+  position: relative;
+  flex: 0 0 .9rem;
+  height: .9rem;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+}
+.history-clock::after {
+  content: "";
+  position: absolute;
+  inset: 20% 25% 44% 45%;
+  border-left: 1px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-history-panel :is(.history-term, .history-remove) { transition: none; }
+}

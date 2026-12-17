@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_posts.html" import post_cards %}
-{% block title %}{{ heading }} · Dayana Jadarian{% endblock %}
+{% block title %}{{ heading }} · Dayana Jadarian  {% if history_scope %}<script src="{{ url_for('static', filename='search-history.js') }}" defer></script>{% endif %}
+{% endblock %}
 {% block content %}
   {% set keywords = {
     'en': ('Keywords', 'Search by keyword…'),
@@ -27,14 +28,35 @@
     {% endif %}
     <form method="get" class="journal-search" role="search">
       {% if journal and media %}<input type="hidden" name="format" value="{{ media }}">{% endif %}
-      <div class="keyword-search">
-        <div class="keyword-field">
-          <span class="search-icon" aria-hidden="true"></span>
-          <input name="q" value="{{ query }}" type="search" maxlength="200"
-                 aria-label="{{ keyword_label }}" placeholder="{{ keyword_placeholder }}"
-                 lang="{{ journal_code or 'en' }}" dir="{{ journal.direction if journal else 'ltr' }}">
+      {% set history_scope = journal_code or ('global' if is_search else '') %}
+      <div class="search-with-history"{% if history_scope %} data-search-history="{{ history_scope }}"{% endif %}>
+        <div class="keyword-search">
+          <div class="keyword-field">
+            <span class="search-icon" aria-hidden="true"></span>
+            <input name="q" value="{{ query }}" type="search" maxlength="200"
+                   aria-label="{{ keyword_label }}" placeholder="{{ keyword_placeholder }}"
+                   {% if history_scope %}autocomplete="off" aria-controls="recent-searches"{% endif %}
+                   lang="{{ journal_code or 'en' }}" dir="{{ journal.direction if journal else 'ltr' }}">
+          </div>
+          <button class="button" type="submit">{{ journal.search if journal else "Search" }}</button>
         </div>
-        <button class="button" type="submit">{{ journal.search if journal else "Search" }}</button>
+        {% if history_scope %}
+          {% set history_labels = {
+            'en': ('Recent searches', 'Clear history', 'Remove search'),
+            'sv': ('Senaste sökningar', 'Rensa historik', 'Ta bort sökning'),
+            'ar': ('عمليات البحث الأخيرة', 'مسح السجل', 'إزالة البحث')
+          } %}
+          {% set recent, clear, remove = history_labels[journal_code or 'en'] %}
+          <section class="search-history-panel" id="recent-searches" aria-labelledby="history-heading" hidden
+                   lang="{{ journal_code or 'en' }}" dir="{{ journal.direction if journal else 'ltr' }}"
+                   data-remove-label="{{ remove }}">
+            <div class="search-history-header">
+              <h2 id="history-heading">{{ recent }}</h2>
+              <button type="button" class="link-button" data-clear-history>{{ clear }}</button>
+            </div>
+            <ul data-history-items></ul>
+          </section>
+        {% endif %}
       </div>
       {% if is_search or categories or topics %}
         <div class="journal-filters filters">
@@ -75,4 +97,5 @@
     {% endif %}
     </div>
   </section>
+  {% if history_scope %}<script src="{{ url_for('static', filename='search-history.js') }}" defer></script>{% endif %}
 {% endblock %}
