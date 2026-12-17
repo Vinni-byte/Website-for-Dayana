@@ -11,7 +11,7 @@
   <section class="section archive journal-archive{% if journal %} journal-masthead-archive{% endif %}"
            {% if journal %}lang="{{ journal_code }}" dir="{{ journal.direction }}"{% endif %}>
     {% if journal %}
-      <header class="journal-masthead journal-palette-{{ journal_code }}">
+      <header class="journal-masthead">
         <h1>{{ heading }}</h1>
         <p>{{ journal.description }}</p>
       </header>

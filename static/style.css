@@ -466,9 +466,9 @@ h1 { margin: 0; font-size: clamp(3rem, 6.8vw, 6rem); line-height: .99; overflow-
   margin: 0;
 }
 .journal-edition-title p { margin: .25rem 0 0; font: 1.08rem/1.45 var(--serif); }
-#journal-en, .journal-palette-en { background: var(--paper); }
-#journal-sv, .journal-palette-sv { color: var(--paper); background: var(--accent); }
-#journal-ar, .journal-palette-ar { background: var(--outer-paper); }
+#journal-en { background: var(--paper); }
+#journal-sv { color: var(--paper); background: var(--accent); }
+#journal-ar { background: var(--outer-paper); }
 
 .journal-edition { display: grid; gap: 1.5rem; }
 .journal-edition > section { min-width: 0; }
@@ -491,6 +491,8 @@ h1 { margin: 0; font-size: clamp(3rem, 6.8vw, 6rem); line-height: .99; overflow-
 #journal-sv :focus-visible { outline-color: var(--paper); }
 
 .journal-masthead {
+  color: var(--paper);
+  background: var(--accent);
   border-block-end: 1px solid var(--mauve);
   margin-block-end: 1rem;
   padding: clamp(1.1rem, 3vw, 2.2rem);
