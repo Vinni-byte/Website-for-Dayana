@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% from "_posts.html" import post_cards %}
-{% block title %}{{ heading }} · Dayana Jadarian  {% if history_scope %}<script src="{{ url_for('static', filename='search-history.js') }}" defer></script>{% endif %}
-{% endblock %}
+{% block title %}{{ heading }} · Dayana Jadarian{% endblock %}
 {% block content %}
   {% set keywords = {
     'en': ('Keywords', 'Search by keyword…'),
@@ -93,7 +92,7 @@
       {{ post_cards(posts, (journal.no_entries if filtered else journal.empty_writing if media == "writing" else journal.empty_entries) if journal else ("No matching entries." if filtered else "Dayana’s first entry will appear here."), show_dates=true, excerpts=journal is not none) }}
     {% endif %}
     {% if filtered and not posts %}
-      <a class="clear-journal-filters" href="{{ url_for('language_journal', journal_code=journal_code, format=media or none) if journal else request.path }}">{{ journal.clear if journal else "Clear filters" }}</a>
+      <a class="clear-journal-filters" href="{{ url_for('language_journal', journal_code=journal_code, format=media or none) if journal else request.path }}">{{ journal["clear"] if journal else "Clear filters" }}</a>
     {% endif %}
     </div>
   </section>
