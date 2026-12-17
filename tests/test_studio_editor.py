@@ -115,6 +115,13 @@ class StudioEditorTest(unittest.TestCase):
         self.assertEqual(arabic.status_code, 303)
         title = "حكاية عربية".encode()
         self.assertIn(title, self.public.get("/journal/ar?format=video").data)
+        writing_only = self.public.get("/journal/ar?format=writing").data
+        self.assertNotIn(title, writing_only)
+        self.assertIn("لا توجد مقالات مكتوبة منشورة بعد.".encode(), writing_only)
+        self.assertIn(b'name="format" value="writing"', writing_only)
+        self.assertNotIn(b"Original post", self.public.get("/journal/en?format=video").data)
+        filtered = self.public.get("/journal/ar?format=video&q=missing").data
+        self.assertIn(b'href="/journal/ar?format=video"', filtered)
         self.assertIn(title, self.public.get("/videos").data)
         self.assertIn(title, self.public.get("/search?q=حكاية").data)
         self.assertNotIn(title, self.public.get("/journal/sv").data)
@@ -136,7 +143,7 @@ class StudioEditorTest(unittest.TestCase):
         self.assertIn(b"Svensk text", self.public.get("/journal").data)
         self.assertNotIn(b"Svensk text", self.public.get("/journal/en").data)
         home_after = self.public.get("/").data
-        arabic_group = re.compile(rb'id="journal-ar".*?</section>\s*</section>', re.S)
+        arabic_group = re.compile(rb'id="journal-ar".*?</section>\s*</div>\s*</section>', re.S)
         self.assertEqual(arabic_group.search(home_before).group(), arabic_group.search(home_after).group())
         self.assertIn(b"Svensk text", self.owner.get("/studio/content/journal?journal=sv").data)
         self.assertNotIn(b"Svensk text", self.owner.get("/studio/content/journal?journal=ar").data)

@@ -8,10 +8,25 @@
     'ar': ('الكلمات المفتاحية', 'ابحث بكلمة مفتاحية…')
   } %}
   {% set keyword_label, keyword_placeholder = keywords[journal_code or "en"] %}
-  <section class="section archive journal-archive">
-    <h1 {% if journal %}lang="{{ journal_code }}" dir="{{ journal.direction }}"{% endif %}>{{ heading }}</h1>
+  <section class="section archive journal-archive{% if journal %} journal-masthead-archive{% endif %}"
+           {% if journal %}lang="{{ journal_code }}" dir="{{ journal.direction }}"{% endif %}>
+    {% if journal %}
+      <header class="journal-masthead journal-palette-{{ journal_code }}">
+        <h1>{{ heading }}</h1>
+        <p>{{ journal.description }}</p>
+      </header>
+      <nav class="journal-formats" aria-label="{{ journal.filter_label }}">
+        {% for value, label in [('', journal.formats[0]), ('writing', journal.formats[1]), ('video', journal.formats[2])] %}
+          <a href="{{ url_for('language_journal', journal_code=journal_code, format=value or none,
+                              q=query or none, category=category, topic=topic) }}"
+             {% if media == value %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    {% else %}
+      <h1>{{ heading }}</h1>
+    {% endif %}
     <form method="get" class="journal-search" role="search">
-      {% if journal and videos_only %}<input type="hidden" name="format" value="video">{% endif %}
+      {% if journal and media %}<input type="hidden" name="format" value="{{ media }}">{% endif %}
       <div class="keyword-search">
         <div class="keyword-field">
           <span class="search-icon" aria-hidden="true"></span>
@@ -19,7 +34,7 @@
                  aria-label="{{ keyword_label }}" placeholder="{{ keyword_placeholder }}"
                  lang="{{ journal_code or 'en' }}" dir="{{ journal.direction if journal else 'ltr' }}">
         </div>
-        <button class="button" type="submit">Search</button>
+        <button class="button" type="submit">{{ journal.search if journal else "Search" }}</button>
       </div>
       {% if is_search or categories or topics %}
         <div class="journal-filters filters">
@@ -51,13 +66,12 @@
     {% if is_search and not filtered %}
       <p class="empty">Search Dayana’s writing and videos by keyword, or choose a filter.</p>
     {% elif videos_only or media == 'video' %}
-      {{ post_cards(posts, (journal.no_videos if filtered else journal.empty_videos) if journal else ("No matching videos." if filtered else "Dayana’s first video will appear here."), videos=true, show_dates=true) }}
+      {{ post_cards(posts, (journal.no_videos if filtered else journal.empty_videos) if journal else ("No matching videos." if filtered else "Dayana’s first video will appear here."), videos=true, show_dates=true, excerpts=journal is not none) }}
     {% else %}
-      {{ post_cards(posts, (journal.no_entries if filtered else journal.empty_entries) if journal else ("No matching entries." if filtered else "Dayana’s first entry will appear here."), show_dates=true) }}
+      {{ post_cards(posts, (journal.no_entries if filtered else journal.empty_writing if media == "writing" else journal.empty_entries) if journal else ("No matching entries." if filtered else "Dayana’s first entry will appear here."), show_dates=true, excerpts=journal is not none) }}
     {% endif %}
     {% if filtered and not posts %}
-      <a class="clear-journal-filters" lang="en" dir="ltr"
-         href="{{ url_for('language_journal', journal_code=journal_code, format='video') if journal and videos_only else request.path }}">Clear filters</a>
+      <a class="clear-journal-filters" href="{{ url_for('language_journal', journal_code=journal_code, format=media or none) if journal else request.path }}">{{ journal.clear if journal else "Clear filters" }}</a>
     {% endif %}
     </div>
   </section>
